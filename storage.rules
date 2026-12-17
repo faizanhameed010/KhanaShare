@@ -1,8 +1,31 @@
 rules_version = '2';
 
-// Phase 0 placeholder: deny everything. Scoped upload rules arrive in Phase 1/2.
 service firebase.storage {
   match /b/{bucket}/o {
+    // Bounded draft uploads: owner only, <= 10 MB, allowed MIME types only
+    match /uploads/{uid}/{fileId} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.size > 0
+        && request.resource.size <= 10 * 1024 * 1024
+        && (request.resource.contentType.matches('image/(jpeg|png|webp)')
+            || request.resource.contentType == 'application/pdf');
+    }
+
+    // Private evidence moved by server: owner or admin read, server-only write
+    match /privateEvidence/{ownerUid}/{evidenceId}/{fileName} {
+      allow read: if request.auth != null
+        && (request.auth.uid == ownerUid || request.auth.token.admin == true);
+      allow write: if false;
+    }
+
+    // Sanitized public media: public read, server-only write
+    match /publicMedia/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

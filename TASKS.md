@@ -14,6 +14,14 @@ Source of truth: `KhanaShare_Master_Development_Brief` (SRS v1.0, 17 Dec 2026). 
 - [x] `docs/decisions.md` architecture decision record
 
 ## Phase 1 — Identity & roles  (AT-01, AT-02, AT-03, AT-18 partial)
+- [x] Shared backend protocol: `errors.ts`, `phone.ts`, `idempotency.ts`, `audit.ts`, `auth.ts`
+- [x] Auth callables: `bootstrapProfile`, `updateProfile`, `requestDeletion`
+- [x] Organization/application callables: `prepareUpload`, `finalizeEvidence`, `submitApplication`, `withdrawApplication`, `reviewApplication` (no self-approval)
+- [x] Admin access callable: `setAdminAccess` (claim + `adminAccess/{uid}`)
+- [x] Deny-by-default `firestore.rules`, `storage.rules`, and `firestore.indexes.json`
+- [x] Emulator-only `scripts/seed-demo.mjs` and `scripts/bootstrap-admin.mjs`
+- [x] Flutter phone OTP auth, onboarding, guest mode, router role guards, account/dashboard switcher, org registration & admin review queue
+- [x] Unit, rules, integration, and Flutter widget tests passing
 ## Phase 2 — Catalog & safety  (AT-07, AT-08, AT-09 partial)
 ## Phase 3 — Orders & pickup  (AT-05, AT-06, AT-09, AT-10, AT-11)
 ## Phase 4 — Donations  (AT-12, AT-13, AT-16)

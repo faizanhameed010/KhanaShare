@@ -12,3 +12,13 @@ export const health = onCall(() => ({
   status: "ok",
   serverTime: new Date().toISOString(),
 }));
+
+export { bootstrapProfile, updateProfile, requestDeletion } from "./auth/profile";
+export {
+  prepareUpload,
+  finalizeEvidence,
+  submitApplication,
+  withdrawApplication,
+  reviewApplication,
+} from "./organizations/applications";
+export { setAdminAccess } from "./admin/access";

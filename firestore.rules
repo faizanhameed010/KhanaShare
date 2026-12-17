@@ -1,8 +1,107 @@
 rules_version = '2';
 
-// Phase 0 placeholder: deny everything. Real, tested rules arrive in Phase 1.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isActiveUser() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'ACTIVE';
+    }
+
+    function isAdmin() {
+      return isActiveUser()
+        && request.auth.token.admin == true
+        && exists(/databases/$(database)/documents/adminAccess/$(request.auth.uid))
+        && get(/databases/$(database)/documents/adminAccess/$(request.auth.uid)).data.active == true;
+    }
+
+    function isOrgMember(orgId) {
+      return isActiveUser()
+        && exists(/databases/$(database)/documents/memberships/$(orgId + '_' + request.auth.uid))
+        && get(/databases/$(database)/documents/memberships/$(orgId + '_' + request.auth.uid)).data.active == true;
+    }
+
+    // Public-safe read-only reference data
+    match /cities/{cityId} {
+      allow read: if true;
+      allow write: if false;
+
+      match /areas/{areaId} {
+        allow read: if true;
+        allow write: if false;
+      }
+    }
+
+    match /publicOrganizations/{orgId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /config/{key} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Identity & verification (server-only writes via Cloud Functions)
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /privateUsers/{uid} {
+      allow read: if isActiveUser() && (request.auth.uid == uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /adminAccess/{uid} {
+      allow read: if isActiveUser() && (request.auth.uid == uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /organizations/{orgId} {
+      allow read: if isOrgMember(orgId) || isAdmin();
+      allow write: if false;
+    }
+
+    match /memberships/{membershipId} {
+      allow read: if isActiveUser()
+        && (resource.data.uid == request.auth.uid
+            || isOrgMember(resource.data.orgId)
+            || isAdmin());
+      allow write: if false;
+    }
+
+    match /applications/{appId} {
+      allow read: if isActiveUser()
+        && (resource.data.applicantUid == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /evidence/{evidenceId} {
+      allow read: if isActiveUser()
+        && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /auditLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    // Explicit server-only collections
+    match /operations/{opId} {
+      allow read, write: if false;
+    }
+
+    match /uploadIntents/{uploadId} {
+      allow read, write: if false;
+    }
+
+    // Default deny
     match /{document=**} {
       allow read, write: if false;
     }
