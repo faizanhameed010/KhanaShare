@@ -1,0 +1,30 @@
+{
+  "name": "khanashare-functions",
+  "private": true,
+  "description": "KhanaShare Cloud Functions (2nd gen, TypeScript)",
+  "main": "lib/index.js",
+  "engines": {
+    "node": "24"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "build:watch": "tsc -p tsconfig.json --watch",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run test/unit",
+    "test:rules": "firebase emulators:exec --only firestore,storage --project demo-khanashare \"vitest run test/rules\"",
+    "test:integration": "npm run build && firebase emulators:exec --only auth,firestore,functions,storage --project demo-khanashare \"vitest run test/integration\""
+  },
+  "dependencies": {
+    "firebase-admin": "^14.7.0",
+    "firebase-functions": "^7.4.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
+    "@types/node": "^24.0.0",
+    "firebase": "^12.19.0",
+    "firebase-tools": "^16.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,22 @@
+# KhanaShare — Implementation checklist
+
+Source of truth: `KhanaShare_Master_Development_Brief` (SRS v1.0, 17 Dec 2026). Acceptance IDs refer to §19.
+
+## Phase 0 — Inspect / scaffold
+- [x] Inventory machine tooling (no Flutter/Firebase CLI/JDK/Android SDK found initially)
+- [x] Install Flutter stable, JDK 17 + 27, Android cmdline-tools + SDK, Node 24 LTS, Firebase CLI, FlutterFire CLI
+- [x] Repo skeleton, .gitignore, firebase.json (emulators), deny-all rules placeholders, .env.example
+- [x] Flutter app `apps/mobile` (Android + iOS), package id `pk.khanashare.app`
+- [x] demo / prod flavors via `--dart-define=APP_ENV`, emulator endpoints compiled out of prod
+- [x] Functions TypeScript project (2nd gen, Node 24, Zod, strict TS) + unit test harness
+- [x] CI workflow (format, analyze, unit, rules, emulator integration, build)
+- [x] `scripts/setup.sh` that fails clearly on missing tools
+- [x] `docs/decisions.md` architecture decision record
+
+## Phase 1 — Identity & roles  (AT-01, AT-02, AT-03, AT-18 partial)
+## Phase 2 — Catalog & safety  (AT-07, AT-08, AT-09 partial)
+## Phase 3 — Orders & pickup  (AT-05, AT-06, AT-09, AT-10, AT-11)
+## Phase 4 — Donations  (AT-12, AT-13, AT-16)
+## Phase 5 — Charity  (AT-14, AT-15)
+## Phase 6 — Operations & polish  (AT-04, AT-17, AT-19, AT-20, AT-21)
+## Phase 7 — Release candidate  (AT-22, full report, APK)

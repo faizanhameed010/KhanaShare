@@ -1,0 +1,14 @@
+import { initializeApp } from "firebase-admin/app";
+import { setGlobalOptions } from "firebase-functions/v2";
+import { onCall } from "firebase-functions/v2/https";
+
+initializeApp();
+
+// Region choice is provisional; confirm before any real deployment (§21).
+setGlobalOptions({ region: "asia-south1", maxInstances: 10 });
+
+/** Phase 0 smoke endpoint: proves emulator wiring. Returns server time only (no data). */
+export const health = onCall(() => ({
+  status: "ok",
+  serverTime: new Date().toISOString(),
+}));
