@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../auth/application/session_provider.dart';
 import '../../auth/domain/auth_context.dart';
 
@@ -40,6 +41,8 @@ class AccountScreen extends ConsumerWidget {
     }
 
     final profile = session.profile!;
+    final locale = ref.watch(localeProvider);
+    final l10n = AppLocalizations.of(context);
     return ListView(
       padding: const EdgeInsets.all(KsSpacing.gutter),
       children: [
@@ -50,6 +53,35 @@ class AccountScreen extends ConsumerWidget {
             subtitle: Text(
               '${profile.cityId} · ${profile.areaId} · ${profile.status}',
             ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.notifications_outlined),
+                title: Text(l10n?.notifications ?? 'Notifications'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/notifications'),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.language),
+                title: Text(l10n?.language ?? 'Language'),
+                subtitle: Text(
+                  locale.languageCode == 'ur' ? 'اردو (RTL)' : 'English',
+                ),
+                trailing: Switch(
+                  value: locale.languageCode == 'ur',
+                  onChanged: (isUr) {
+                    ref
+                        .read(localeProvider.notifier)
+                        .setLocale(Locale(isUr ? 'ur' : 'en'));
+                  },
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 16),

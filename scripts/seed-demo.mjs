@@ -721,6 +721,23 @@ async function main() {
     );
   }
 
+  // Pending safety report for admin moderation walkthrough (§20)
+  batch.set(db.collection("reports").doc("demo-report-safety"), {
+    reporterUid: "demo-consumer-a",
+    resourceType: "LISTING",
+    resourceId: "demo-listing-bakery",
+    category: "FOOD_SAFETY",
+    description: "Demo pending safety report for admin moderation testing.",
+    evidenceIds: [],
+    status: "OPEN",
+    assignedAdmin: null,
+    userFacingResolution: null,
+    version: 1,
+    createdAt: now,
+    updatedAt: now,
+    schemaVersion: 1,
+  });
+
   await batch.commit();
   console.log(`Seeded ${DEMO_USERS.length} demo users, ${orgs.length} orgs, 2 cities, 1 pending application into ${projectId}.`);
 }

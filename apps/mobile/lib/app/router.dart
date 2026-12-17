@@ -14,6 +14,7 @@ import '../features/catalog/presentation/listing_detail_screen.dart';
 import '../features/charity/presentation/charity_dashboard_screen.dart';
 import '../features/donate/presentation/free_food_screen.dart';
 import '../features/home/presentation/consumer_shell.dart';
+import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/orders/domain/order_model.dart';
 import '../features/orders/presentation/order_detail_screen.dart';
 import '../features/orders/presentation/seller_orders_screen.dart';
@@ -126,7 +127,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/charity/:orgId',
-        builder: (_, state) => CharityDashboardScreen(orgId: state.pathParameters['orgId']!),
+        builder: (_, state) =>
+            CharityDashboardScreen(orgId: state.pathParameters['orgId']!),
+      ),
+      GoRoute(
+        path: '/notifications',
+        builder: (_, _) => const NotificationsScreen(),
       ),
     ],
   );

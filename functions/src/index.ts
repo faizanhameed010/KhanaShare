@@ -57,3 +57,10 @@ export {
   recordDistribution,
   getPrivateHandoverDetails,
 } from "./donations/charity";
+export {
+  adminModerate,
+  submitReport,
+  resolveReport,
+  submitReview,
+} from "./admin/moderation";
+export { scheduledExpirySweep, runExpirySweepNow } from "./jobs/expiry";

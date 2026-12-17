@@ -53,4 +53,10 @@ Source of truth: `KhanaShare_Master_Development_Brief` (SRS v1.0, 17 Dec 2026). 
 - [x] Flutter `CharityDashboardScreen` wired into organization context
 - [x] Unit, rules, integration, and Flutter tests passing
 ## Phase 6 — Operations & polish  (AT-04, AT-17, AT-19, AT-20, AT-21)
+- [x] Moderation & safety recall: `adminModerate` (org suspend/restore, listing quarantine + async order cancel + recall notifications, user suspend)
+- [x] Reports & reviews: `submitReport`, `resolveReport`, `submitReview`
+- [x] Scheduled expiry & reconciliation job (`jobs/expiry.ts`)
+- [x] English & Urdu ARB localization (`l10n.yaml`, `app_en.arb`, `app_ur.arb`) with RTL + language switcher
+- [x] In-app `NotificationsScreen` & Admin Safety Reports / Quarantine tab
+- [x] Unit, rules, integration, and Flutter RTL tests passing
 ## Phase 7 — Release candidate  (AT-22, full report, APK)

@@ -1,0 +1,16 @@
+{
+  "@@locale": "en",
+  "appTitle": "KhanaShare",
+  "navHome": "Home",
+  "navExplore": "Explore",
+  "navOrders": "Orders",
+  "navDonate": "Donate",
+  "navAccount": "Account",
+  "signInPhone": "Sign in / Register with Phone",
+  "browseGuest": "Browse as Guest",
+  "cashOnPickup": "Cash on pickup only",
+  "freeFood": "Free Food",
+  "notifications": "Notifications",
+  "language": "Language",
+  "signOut": "Sign Out"
+}
