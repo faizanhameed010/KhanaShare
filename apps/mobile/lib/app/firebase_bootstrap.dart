@@ -32,8 +32,20 @@ Future<void> bootstrapFirebase() async {
 
 FirebaseOptions _demoOptions() {
   // Placeholder values: emulators accept any api key / app id for demo-* projects.
+  // FirebaseCore/Installations on iOS validates the `:ios:` appId and 39-char `AIza...` apiKey format.
+  const demoApiKey = 'AIzaSyDemoKhanaShareEmulatorKey00000000';
+  if (!kIsWeb && Platform.isIOS) {
+    return const FirebaseOptions(
+      apiKey: demoApiKey,
+      appId: '1:000000000000:ios:0000000000000000000000',
+      messagingSenderId: '000000000000',
+      projectId: AppEnv.demoProjectId,
+      storageBucket: '${AppEnv.demoProjectId}.appspot.com',
+      iosBundleId: 'pk.khanashare.khanaShare',
+    );
+  }
   return const FirebaseOptions(
-    apiKey: 'demo-api-key',
+    apiKey: demoApiKey,
     appId: '1:000000000000:android:0000000000000000000000',
     messagingSenderId: '000000000000',
     projectId: AppEnv.demoProjectId,
