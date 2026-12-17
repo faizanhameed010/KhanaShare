@@ -1,22 +1,85 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/money/pkr.dart';
+import '../../auth/application/session_provider.dart';
+import '../../orders/data/orders_repository.dart';
 import '../domain/public_listing.dart';
 
-class ListingDetailScreen extends ConsumerWidget {
+class ListingDetailScreen extends ConsumerStatefulWidget {
   const ListingDetailScreen({super.key, required this.listing});
 
   final PublicListing listing;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ListingDetailScreen> createState() =>
+      _ListingDetailScreenState();
+}
+
+class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
+  int _qty = 1;
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _reserve() async {
+    final session = ref.read(sessionProvider).value;
+    if (session == null || !session.isAuthenticated) {
+      context.push('/auth/phone');
+      return;
+    }
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ref
+          .read(ordersRepositoryProvider)
+          .reserveOrder(
+            listingId: widget.listing.listingId,
+            qty: _qty,
+            expectedVersion: widget.listing.version,
+            expectedPricePaisa: widget.listing.priceSalePaisa,
+          );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Reservation confirmed! Pay cash at pickup.'),
+          ),
+        );
+        context.pop();
+      }
+    } on FirebaseFunctionsException catch (e) {
+      if (!mounted) return;
+      final details = e.details is Map ? (e.details as Map)['reason'] : null;
+      setState(() {
+        _busy = false;
+        _error = details == 'PRICE_CHANGED'
+            ? 'Price or availability changed. Go back and refresh before reserving.'
+            : (e.message ?? 'Reservation failed (${e.code}).');
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = 'Reservation failed: $e';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final listing = widget.listing;
     final fmt = DateFormat('EEE dd MMM, HH:mm');
     final isExpired =
         listing.effectiveCutoffAt.isBefore(DateTime.now()) ||
         listing.availableQty <= 0;
+    final maxQty = listing.availableQty < 5 ? listing.availableQty : 5;
 
     return Scaffold(
       appBar: AppBar(title: Text(listing.title)),
@@ -114,19 +177,40 @@ class ListingDetailScreen extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          if (!isExpired) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                const Text(
+                  'Quantity:',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const Spacer(),
+                IconButton(
+                  onPressed: _qty > 1 ? () => setState(() => _qty--) : null,
+                  icon: const Icon(Icons.remove_circle_outline),
+                ),
+                Text('$_qty', style: Theme.of(context).textTheme.titleMedium),
+                IconButton(
+                  onPressed: _qty < maxQty
+                      ? () => setState(() => _qty++)
+                      : null,
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
+              ],
+            ),
+            Text(
+              'Cash due at pickup: ${formatPaisaAsRs(listing.priceSalePaisa * _qty)}',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ],
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(_error!, style: const TextStyle(color: KsColors.danger)),
+          ],
+          const SizedBox(height: 16),
           FilledButton(
-            onPressed: isExpired
-                ? null
-                : () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Order reservation flow activates in Phase 3.',
-                        ),
-                      ),
-                    );
-                  },
+            onPressed: (isExpired || _busy) ? null : _reserve,
             child: Text(
               isExpired ? 'No longer available' : 'Reserve (Cash on Pickup)',
             ),

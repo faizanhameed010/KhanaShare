@@ -12,6 +12,9 @@ import '../features/catalog/presentation/business_listings_screen.dart';
 import '../features/catalog/presentation/create_listing_screen.dart';
 import '../features/catalog/presentation/listing_detail_screen.dart';
 import '../features/home/presentation/consumer_shell.dart';
+import '../features/orders/domain/order_model.dart';
+import '../features/orders/presentation/order_detail_screen.dart';
+import '../features/orders/presentation/seller_orders_screen.dart';
 import '../features/organizations/presentation/my_applications_screen.dart';
 import '../features/organizations/presentation/register_org_screen.dart';
 
@@ -96,6 +99,20 @@ final routerProvider = Provider<GoRouter>((ref) {
           final orgId = state.pathParameters['orgId']!;
           final orgType = state.uri.queryParameters['type'] ?? 'RESTAURANT';
           return CreateListingScreen(orgId: orgId, orgType: orgType);
+        },
+      ),
+      GoRoute(
+        path: '/order/:id',
+        builder: (_, state) {
+          final order = state.extra as OrderModel;
+          return OrderDetailScreen(order: order);
+        },
+      ),
+      GoRoute(
+        path: '/org/:orgId/orders',
+        builder: (_, state) {
+          final orgId = state.pathParameters['orgId']!;
+          return SellerOrdersScreen(orgId: orgId);
         },
       ),
     ],

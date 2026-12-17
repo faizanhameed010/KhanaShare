@@ -61,6 +61,35 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /orders/{orderId} {
+      allow read: if isActiveUser()
+        && (resource.data.buyerUid == request.auth.uid
+            || isOrgMember(resource.data.orgId)
+            || isAdmin());
+      allow write: if false;
+    }
+
+    match /notifications/{uid}/items/{notifId} {
+      allow read: if isActiveUser() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /metricsDaily/{metricId} {
+      allow read: if isAdmin()
+        || (isActiveUser()
+            && resource.data.scopeType == 'ORG'
+            && isOrgMember(resource.data.scopeId));
+      allow write: if false;
+    }
+
+    match /pickupSecrets/{secretId} {
+      allow read, write: if false;
+    }
+
+    match /outbox/{eventId} {
+      allow read, write: if false;
+    }
+
     // Identity & verification (server-only writes via Cloud Functions)
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());

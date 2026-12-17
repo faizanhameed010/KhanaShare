@@ -31,6 +31,13 @@ Source of truth: `KhanaShare_Master_Development_Brief` (SRS v1.0, 17 Dec 2026). 
 - [x] Flutter Explore, Listing Detail, Business Listings & Create Listing wizard
 - [x] Unit, rules, integration, and Flutter tests passing
 ## Phase 3 — Orders & pickup  (AT-05, AT-06, AT-09, AT-10, AT-11)
+- [x] Order callables: `reserveOrder` (atomic, price snapshot, idempotency), `markReady`, `cancelOrder` (safe restock vs withdraw)
+- [x] Pickup verification: `issuePickupToken` (CSPRNG + HMAC + fallback code), `confirmPickup` (single-use, cash recorded, metrics)
+- [x] In-app notifications (`notifications/{uid}/items`, `outbox`, `markNotificationRead`)
+- [x] Firestore rules & indexes for orders, notifications, pickupSecrets, metricsDaily
+- [x] Demo seed updated with collected & reserved orders for Consumer A
+- [x] Flutter reservation flow, Orders tabs, QR/fallback display, and Seller pickup verification UI
+- [x] Unit, rules, integration, and Flutter tests passing
 ## Phase 4 — Donations  (AT-12, AT-13, AT-16)
 ## Phase 5 — Charity  (AT-14, AT-15)
 ## Phase 6 — Operations & polish  (AT-04, AT-17, AT-19, AT-20, AT-21)

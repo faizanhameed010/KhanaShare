@@ -11,8 +11,8 @@
     "build:watch": "tsc -p tsconfig.json --watch",
     "lint": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run test/unit",
-    "test:rules": "firebase emulators:exec --only firestore,storage --project demo-khanashare \"vitest run test/rules\"",
-    "test:integration": "npm run build && firebase emulators:exec --only auth,firestore,functions,storage --project demo-khanashare \"vitest run test/integration\""
+    "test:rules": "firebase emulators:exec --only firestore,storage --project demo-khanashare \"vitest run --no-file-parallelism test/rules\"",
+    "test:integration": "npm run build && firebase emulators:exec --only auth,firestore,functions,storage --project demo-khanashare \"vitest run --no-file-parallelism test/integration\""
   },
   "dependencies": {
     "firebase-admin": "^14.7.0",

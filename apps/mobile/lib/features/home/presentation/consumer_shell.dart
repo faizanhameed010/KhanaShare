@@ -7,6 +7,7 @@ import '../../../core/config/app_env.dart';
 import '../../auth/application/session_provider.dart';
 import '../../auth/domain/auth_context.dart';
 import '../../catalog/presentation/explore_screen.dart';
+import '../../orders/presentation/orders_screen.dart';
 import '../../profile/presentation/account_screen.dart';
 
 class ConsumerShell extends ConsumerStatefulWidget {
@@ -27,11 +28,7 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
     final pages = [
       const ExploreScreen(),
       const ExploreScreen(),
-      const _PlaceholderTab(
-        title: 'Orders',
-        subtitle: 'Active · Completed · Canceled',
-        note: 'Reservations & QR pickup arrive in Phase 3.',
-      ),
+      const OrdersScreen(),
       const _PlaceholderTab(
         title: 'Donate',
         subtitle: 'Wedding / Event Surplus (Direct or Charity)',
@@ -69,7 +66,13 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
                         onPressed: () => context.push(
                           '/org/${org.orgId}/listings?type=${org.orgType}',
                         ),
-                        child: const Text('Manage Listings'),
+                        child: const Text('Listings'),
+                      ),
+                    if (org != null)
+                      TextButton(
+                        onPressed: () =>
+                            context.push('/org/${org.orgId}/orders'),
+                        child: const Text('Orders'),
                       ),
                     TextButton(
                       onPressed: () => ref

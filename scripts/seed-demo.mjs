@@ -458,6 +458,73 @@ async function main() {
     schemaVersion: 1,
   });
 
+  // Demo Orders for Consumer A (§20: one prior collected, one pending reservation)
+  batch.set(db.collection("orders").doc("demo-order-collected"), {
+    buyerUid: "demo-consumer-a",
+    orgId: "demo-org-bakery",
+    listingId: "demo-listing-bakery",
+    batchId: "demo-listing-bakery",
+    qty: 1,
+    status: "COLLECTED",
+    unitPricePaisa: 35000,
+    referencePricePaisa: 100000,
+    totalPaisa: 35000,
+    paymentMethod: "CASH_ON_PICKUP",
+    paymentStatus: "CASH_RECORDED",
+    listingVersion: 1,
+    itemSnapshot: {
+      title: "Surplus Pastry Box (DEMO)",
+      unitLabel: "box",
+      orgName: "Demo Bakery (F-10)",
+      storageType: "AMBIENT",
+      allergenStatus: "KNOWN",
+      allergenList: ["Wheat", "Dairy", "Eggs"],
+    },
+    pickupStartAt: past2h,
+    pickupEndAt: in1h,
+    effectiveCutoffAt: in1h,
+    cancelCutoffAt: past2h,
+    statusReason: null,
+    version: 2,
+    createdAt: past2h,
+    updatedAt: now,
+    collectedAt: now,
+    schemaVersion: 1,
+  });
+
+  batch.set(db.collection("orders").doc("demo-order-reserved"), {
+    buyerUid: "demo-consumer-a",
+    orgId: "demo-org-restaurant",
+    listingId: "demo-listing-restaurant",
+    batchId: "demo-listing-restaurant",
+    qty: 1,
+    status: "RESERVED",
+    unitPricePaisa: 20000,
+    referencePricePaisa: 65000,
+    totalPaisa: 20000,
+    paymentMethod: "CASH_ON_PICKUP",
+    paymentStatus: "UNPAID",
+    listingVersion: 1,
+    itemSnapshot: {
+      title: "Chicken Biryani Meal Box (DEMO)",
+      unitLabel: "meal",
+      orgName: "Demo Restaurant (G-9)",
+      storageType: "AMBIENT_HOT",
+      allergenStatus: "KNOWN",
+      allergenList: ["Dairy"],
+    },
+    pickupStartAt: in1h,
+    pickupEndAt: in4h,
+    effectiveCutoffAt: in4h,
+    cancelCutoffAt: in1h,
+    statusReason: null,
+    version: 1,
+    createdAt: now,
+    updatedAt: now,
+    collectedAt: null,
+    schemaVersion: 1,
+  });
+
   await batch.commit();
   console.log(`Seeded ${DEMO_USERS.length} demo users, ${orgs.length} orgs, 2 cities, 1 pending application into ${projectId}.`);
 }
