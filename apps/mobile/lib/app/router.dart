@@ -11,6 +11,7 @@ import '../features/catalog/domain/public_listing.dart';
 import '../features/catalog/presentation/business_listings_screen.dart';
 import '../features/catalog/presentation/create_listing_screen.dart';
 import '../features/catalog/presentation/listing_detail_screen.dart';
+import '../features/charity/presentation/charity_dashboard_screen.dart';
 import '../features/donate/presentation/free_food_screen.dart';
 import '../features/home/presentation/consumer_shell.dart';
 import '../features/orders/domain/order_model.dart';
@@ -117,6 +118,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(path: '/free-food', builder: (_, _) => const FreeFoodScreen()),
+      GoRoute(path: '/free-food', builder: (_, _) => const FreeFoodScreen()),
+      GoRoute(
+        path: '/charity/:orgId',
+        builder: (_, state) =>
+            CharityDashboardScreen(orgId: state.pathParameters['orgId']!),
+      ),
+      GoRoute(
+        path: '/charity/:orgId',
+        builder: (_, state) => CharityDashboardScreen(orgId: state.pathParameters['orgId']!),
+      ),
     ],
   );
 });

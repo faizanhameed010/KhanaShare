@@ -48,3 +48,12 @@ export {
   cancelDirectClaim,
   recordBatchHandover,
 } from "./donations/direct_claims";
+export {
+  updateCharityProfile,
+  acceptDonation,
+  scheduleCollection,
+  cancelAllocation,
+  confirmCharityPickup,
+  recordDistribution,
+  getPrivateHandoverDetails,
+} from "./donations/charity";

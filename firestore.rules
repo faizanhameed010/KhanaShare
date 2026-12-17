@@ -129,6 +129,29 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /charityProfiles/{orgId} {
+      allow read: if isOrgMember(orgId) || isAdmin();
+      allow write: if false;
+    }
+
+    match /charityCapacity/{capId} {
+      allow read: if (isActiveUser() && isOrgMember(resource.data.orgId)) || isAdmin();
+      allow write: if false;
+    }
+
+    match /charityOffers/{orgId}/items/{donationId} {
+      allow read: if isOrgMember(orgId) || isAdmin();
+      allow write: if false;
+    }
+
+    match /allocations/{allocationId} {
+      allow read: if isActiveUser()
+        && (resource.data.donorUid == request.auth.uid
+            || isOrgMember(resource.data.charityOrgId)
+            || isAdmin());
+      allow write: if false;
+    }
+
     // Identity & verification (server-only writes via Cloud Functions)
     match /users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());

@@ -57,19 +57,24 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
                     'Active organization: ${org?.orgName ?? dash.orgId}',
                   ),
                   actions: [
-                    if (org != null)
+                    if (org != null && org.orgType == 'CHARITY')
+                      TextButton(
+                        onPressed: () => context.push('/charity/${org.orgId}'),
+                        child: const Text('Charity Hub'),
+                      )
+                    else if (org != null) ...[
                       TextButton(
                         onPressed: () => context.push(
                           '/org/${org.orgId}/listings?type=${org.orgType}',
                         ),
                         child: const Text('Listings'),
                       ),
-                    if (org != null)
                       TextButton(
                         onPressed: () =>
                             context.push('/org/${org.orgId}/orders'),
                         child: const Text('Orders'),
                       ),
+                    ],
                     TextButton(
                       onPressed: () => ref
                           .read(dashboardSelectionProvider.notifier)

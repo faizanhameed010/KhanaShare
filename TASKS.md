@@ -46,5 +46,11 @@ Source of truth: `KhanaShare_Master_Development_Brief` (SRS v1.0, 17 Dec 2026). 
 - [x] Flutter `DonateScreen` & `FreeFoodScreen` wired into navigation
 - [x] Unit, rules, integration, and Flutter tests passing
 ## Phase 5 — Charity  (AT-14, AT-15)
+- [x] Deterministic charity matching (`matching.ts`) & `charityOffers/{orgId}/items`
+- [x] Charity callables: `updateCharityProfile`, `acceptDonation`, `scheduleCollection`, `cancelAllocation`, `confirmCharityPickup`, `recordDistribution`, `getPrivateHandoverDetails`
+- [x] Firestore rules & indexes for `charityProfiles`, `charityCapacity`, `charityOffers`, `allocations`
+- [x] Demo seed updated with Demo Welfare A/B profiles & 150-portion charity donation
+- [x] Flutter `CharityDashboardScreen` wired into organization context
+- [x] Unit, rules, integration, and Flutter tests passing
 ## Phase 6 — Operations & polish  (AT-04, AT-17, AT-19, AT-20, AT-21)
 ## Phase 7 — Release candidate  (AT-22, full report, APK)

@@ -641,6 +641,86 @@ async function main() {
     updatedAt: now,
   });
 
+  // Demo Charity Profiles & 150-portion CHARITY donation (§20)
+  batch.set(db.collection("charityProfiles").doc("demo-org-charity-a"), {
+    enabled: true,
+    serviceAreaIds: ["f10", "f11", "g9", "g13"],
+    foodCapabilities: ["PREPARED", "PACKAGED", "PRODUCE"],
+    handlesChilled: true,
+    capacityPerDay: 100,
+    operatingHours: "08:00-23:00 PKT",
+    maxPerPickup: 100,
+    updatedAt: now,
+    schemaVersion: 1,
+  });
+  batch.set(db.collection("charityProfiles").doc("demo-org-charity-b"), {
+    enabled: true,
+    serviceAreaIds: ["f10", "g9", "saddar"],
+    foodCapabilities: ["PREPARED", "PACKAGED", "PRODUCE"],
+    handlesChilled: true,
+    capacityPerDay: 80,
+    operatingHours: "08:00-23:00 PKT",
+    maxPerPickup: 80,
+    updatedAt: now,
+    schemaVersion: 1,
+  });
+
+  batch.set(db.collection("donations").doc("demo-donation-charity"), {
+    eventId: "demo-event-charity",
+    donorUid: "demo-individual-host",
+    orgId: null,
+    sourceListingId: null,
+    mode: "CHARITY",
+    cityId: "islamabad",
+    areaId: "f10",
+    designatedCollectionPoint: "F-10 Markaz Community Hall (Demo)",
+    title: "Wedding Walima Bulk Surplus (DEMO)",
+    description: "150 portions ready for verified charity collection (fictional demo).",
+    foodType: "PREPARED",
+    storageType: "AMBIENT_HOT",
+    storageDeclaration: "Insulated bulk containers",
+    allergenStatus: "KNOWN",
+    allergenList: ["Dairy"],
+    status: "OPEN",
+    actualConfirmed: true,
+    quantityTotal: 150,
+    availableQty: 150,
+    committedQty: 0,
+    handedOverQty: 0,
+    withdrawnQty: 0,
+    maxPerClaim: 150,
+    pickupStartAt: in1h,
+    pickupEndAt: in6h,
+    safeHandoverAt: in6h,
+    effectiveCutoffAt: in6h,
+    policyVersion: "demo-v1",
+    approvalRevision: 1,
+    userFacingReason: "Approved for charity collection",
+    version: 1,
+    createdAt: now,
+    updatedAt: now,
+    schemaVersion: 1,
+  });
+
+  for (const cId of ["demo-org-charity-a", "demo-org-charity-b"]) {
+    batch.set(
+      db.collection("charityOffers").doc(cId).collection("items").doc("demo-donation-charity"),
+      {
+        donationId: "demo-donation-charity",
+        areaId: "f10",
+        foodType: "PREPARED",
+        title: "Wedding Walima Bulk Surplus (DEMO)",
+        availableQty: 150,
+        pickupStartAt: in1h,
+        pickupEndAt: in6h,
+        effectiveCutoffAt: in6h,
+        rank: cId === "demo-org-charity-a" ? 1 : 2,
+        offerVersion: 1,
+        updatedAt: now,
+      },
+    );
+  }
+
   await batch.commit();
   console.log(`Seeded ${DEMO_USERS.length} demo users, ${orgs.length} orgs, 2 cities, 1 pending application into ${projectId}.`);
 }

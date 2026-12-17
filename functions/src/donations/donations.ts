@@ -7,6 +7,7 @@ import { isEmulator, requireActiveUser, requireAdmin, requireAuth } from "../sha
 import { fail } from "../shared/errors";
 import { runIdempotent } from "../shared/idempotency";
 import { SCHEMA_VERSION, serverNowIso } from "../shared/types";
+import { generateCharityOffersForDonation } from "./matching";
 
 export const DONATION_MODES = ["DIRECT", "CHARITY"] as const;
 export const EVENT_TYPES = ["WEDDING", "FAMILY_EVENT", "COMMERCIAL_SURPLUS"] as const;
@@ -450,7 +451,7 @@ export const openDonation = onCall(
     const input = parsed.data;
     const db = getFirestore();
 
-    return runIdempotent(auth.uid, "openDonation", input.requestId, input, async (tx) => {
+    const result = await runIdempotent(auth.uid, "openDonation", input.requestId, input, async (tx) => {
       await requireActiveUser(tx, auth.uid);
       const donationRef = db.collection("donations").doc(input.donationId);
       const snap = await tx.get(donationRef);
@@ -491,8 +492,18 @@ export const openDonation = onCall(
         status: "OPEN",
         version: nextVersion,
         serverTime: serverNowIso(),
+        mode: d.mode as string,
       };
     });
+
+    if (result.mode === "CHARITY") {
+      const fresh = await db.collection("donations").doc(input.donationId).get();
+      if (fresh.exists) {
+        await generateCharityOffersForDonation(input.donationId, fresh.data()!);
+      }
+    }
+
+    return result;
   },
 );
 
