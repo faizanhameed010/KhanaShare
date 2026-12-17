@@ -46,6 +46,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /publicDonations/{donationId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     match /config/{key} {
       allow read: if true;
       allow write: if false;
@@ -87,6 +92,40 @@ service cloud.firestore {
     }
 
     match /outbox/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /events/{eventId} {
+      allow read: if isActiveUser()
+        && (resource.data.ownerUid == request.auth.uid
+            || (resource.data.orgId != null && isOrgMember(resource.data.orgId))
+            || isAdmin());
+      allow write: if false;
+    }
+
+    match /donations/{donationId} {
+      allow read: if isActiveUser()
+        && (resource.data.donorUid == request.auth.uid
+            || (resource.data.orgId != null && isOrgMember(resource.data.orgId))
+            || isAdmin());
+      allow write: if false;
+    }
+
+    match /directClaims/{claimId} {
+      allow read: if isActiveUser()
+        && (resource.data.claimantUid == request.auth.uid
+            || resource.data.coordinatorUid == request.auth.uid
+            || isAdmin());
+      allow write: if false;
+    }
+
+    match /eventStewards/{stewardId} {
+      allow read: if isActiveUser()
+        && (resource.data.uid == request.auth.uid || isAdmin());
+      allow write: if false;
+    }
+
+    match /claimGuards/{guardId} {
       allow read, write: if false;
     }
 

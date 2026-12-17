@@ -33,3 +33,18 @@ export {
 export { reserveOrder, markReady, cancelOrder } from "./orders/orders";
 export { issuePickupToken, confirmPickup } from "./orders/pickup";
 export { markNotificationRead } from "./notifications/inbox";
+export {
+  createDonation,
+  submitDonation,
+  reviewDonation,
+  confirmActualFood,
+  openDonation,
+  cancelDonation,
+} from "./donations/donations";
+export {
+  setEventSteward,
+  reserveDirectClaim,
+  reserveCoordinatorBatch,
+  cancelDirectClaim,
+  recordBatchHandover,
+} from "./donations/direct_claims";

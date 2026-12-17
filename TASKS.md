@@ -39,6 +39,12 @@ Source of truth: `KhanaShare_Master_Development_Brief` (SRS v1.0, 17 Dec 2026). 
 - [x] Flutter reservation flow, Orders tabs, QR/fallback display, and Seller pickup verification UI
 - [x] Unit, rules, integration, and Flutter tests passing
 ## Phase 4 — Donations  (AT-12, AT-13, AT-16)
+- [x] Event & donation callables: `createDonation`, `submitDonation`, `reviewDonation`, `confirmActualFood`, `openDonation`, `cancelDonation`
+- [x] Route A direct collection: `setEventSteward`, `reserveDirectClaim` (with `claimGuards`), `reserveCoordinatorBatch`, `cancelDirectClaim`, `recordBatchHandover`
+- [x] Firestore rules & indexes for `events`, `donations`, `publicDonations`, `directClaims`, `eventStewards`, `claimGuards`
+- [x] Demo seed updated with scheduled hall event + open direct donation
+- [x] Flutter `DonateScreen` & `FreeFoodScreen` wired into navigation
+- [x] Unit, rules, integration, and Flutter tests passing
 ## Phase 5 — Charity  (AT-14, AT-15)
 ## Phase 6 — Operations & polish  (AT-04, AT-17, AT-19, AT-20, AT-21)
 ## Phase 7 — Release candidate  (AT-22, full report, APK)

@@ -11,6 +11,7 @@ import '../features/catalog/domain/public_listing.dart';
 import '../features/catalog/presentation/business_listings_screen.dart';
 import '../features/catalog/presentation/create_listing_screen.dart';
 import '../features/catalog/presentation/listing_detail_screen.dart';
+import '../features/donate/presentation/free_food_screen.dart';
 import '../features/home/presentation/consumer_shell.dart';
 import '../features/orders/domain/order_model.dart';
 import '../features/orders/presentation/order_detail_screen.dart';
@@ -115,6 +116,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return SellerOrdersScreen(orgId: orgId);
         },
       ),
+      GoRoute(path: '/free-food', builder: (_, _) => const FreeFoodScreen()),
     ],
   );
 });

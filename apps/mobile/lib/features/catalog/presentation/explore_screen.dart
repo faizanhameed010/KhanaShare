@@ -140,6 +140,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     .read(selectedCategoryProvider.notifier)
                     .select('PRODUCE'),
               ),
+              const SizedBox(width: 8),
+              ActionChip(
+                label: const Text('Free Food'),
+                onPressed: () => context.push('/free-food'),
+              ),
             ],
           ),
         ),

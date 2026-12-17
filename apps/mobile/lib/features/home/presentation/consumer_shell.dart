@@ -2,11 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme.dart';
 import '../../../core/config/app_env.dart';
 import '../../auth/application/session_provider.dart';
 import '../../auth/domain/auth_context.dart';
 import '../../catalog/presentation/explore_screen.dart';
+import '../../donate/presentation/donate_screen.dart';
 import '../../orders/presentation/orders_screen.dart';
 import '../../profile/presentation/account_screen.dart';
 
@@ -29,11 +29,7 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
       const ExploreScreen(),
       const ExploreScreen(),
       const OrdersScreen(),
-      const _PlaceholderTab(
-        title: 'Donate',
-        subtitle: 'Wedding / Event Surplus (Direct or Charity)',
-        note: 'Donation workflow arrives in Phase 4.',
-      ),
+      const DonateScreen(),
       const AccountScreen(),
     ];
 
@@ -116,40 +112,6 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
             icon: Icon(Icons.person_outline),
             selectedIcon: Icon(Icons.person),
             label: 'Account',
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PlaceholderTab extends StatelessWidget {
-  const _PlaceholderTab({
-    required this.title,
-    required this.subtitle,
-    required this.note,
-  });
-
-  final String title;
-  final String subtitle;
-  final String note;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(KsSpacing.gutter),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Text(subtitle, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(note),
-            ),
           ),
         ],
       ),
