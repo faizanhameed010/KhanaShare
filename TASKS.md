@@ -23,6 +23,13 @@ Source of truth: `KhanaShare_Master_Development_Brief` (SRS v1.0, 17 Dec 2026). 
 - [x] Flutter phone OTP auth, onboarding, guest mode, router role guards, account/dashboard switcher, org registration & admin review queue
 - [x] Unit, rules, integration, and Flutter widget tests passing
 ## Phase 2 — Catalog & safety  (AT-07, AT-08, AT-09 partial)
+- [x] Versioned `policies/{versionId}` + `config/activePolicy` (fail-closed)
+- [x] Food safety & conservative date-only cutoff validation (`safety.ts`)
+- [x] Catalog callables: `createListing`, `publishListing`, `updateListing`, `pauseListing`, `resumeListing`, `adjustStock`
+- [x] Public projections (`publicListings`) + Firestore rules & composite indexes
+- [x] Demo seed updated with safety policy & 4 active + 1 expired demo listings
+- [x] Flutter Explore, Listing Detail, Business Listings & Create Listing wizard
+- [x] Unit, rules, integration, and Flutter tests passing
 ## Phase 3 — Orders & pickup  (AT-05, AT-06, AT-09, AT-10, AT-11)
 ## Phase 4 — Donations  (AT-12, AT-13, AT-16)
 ## Phase 5 — Charity  (AT-14, AT-15)

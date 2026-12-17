@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/config/app_env.dart';
 import '../../auth/application/session_provider.dart';
 import '../../auth/domain/auth_context.dart';
+import '../../catalog/presentation/explore_screen.dart';
 import '../../profile/presentation/account_screen.dart';
 
 class ConsumerShell extends ConsumerStatefulWidget {
@@ -23,18 +25,8 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
     final dash = ref.watch(dashboardSelectionProvider);
 
     final pages = [
-      _PlaceholderTab(
-        title: 'Home',
-        subtitle: session?.profile != null
-            ? 'Welcome, ${session!.profile!.displayName} (${session.profile!.areaId})'
-            : 'Browsing as guest',
-        note: 'Catalog deals & categories arrive in Phase 2.',
-      ),
-      const _PlaceholderTab(
-        title: 'Explore',
-        subtitle: 'Restaurants · Bakeries · Groceries · Produce · Free Food',
-        note: 'Search & filters arrive in Phase 2.',
-      ),
+      const ExploreScreen(),
+      const ExploreScreen(),
       const _PlaceholderTab(
         title: 'Orders',
         subtitle: 'Active · Completed · Canceled',
@@ -61,18 +53,35 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
       ),
       body: Column(
         children: [
-          if (dash.kind == DashboardKind.organization)
-            MaterialBanner(
-              content: Text('Active organization context: ${dash.orgId}'),
-              actions: [
-                TextButton(
-                  onPressed: () => ref
-                      .read(dashboardSelectionProvider.notifier)
-                      .select(const DashboardSelection.consumer()),
-                  child: const Text('Switch to Consumer'),
-                ),
-              ],
+          if (dash.kind == DashboardKind.organization) ...[
+            Builder(
+              builder: (context) {
+                final org = session?.memberships
+                    .where((m) => m.orgId == dash.orgId)
+                    .firstOrNull;
+                return MaterialBanner(
+                  content: Text(
+                    'Active organization: ${org?.orgName ?? dash.orgId}',
+                  ),
+                  actions: [
+                    if (org != null)
+                      TextButton(
+                        onPressed: () => context.push(
+                          '/org/${org.orgId}/listings?type=${org.orgType}',
+                        ),
+                        child: const Text('Manage Listings'),
+                      ),
+                    TextButton(
+                      onPressed: () => ref
+                          .read(dashboardSelectionProvider.notifier)
+                          .select(const DashboardSelection.consumer()),
+                      child: const Text('Consumer Mode'),
+                    ),
+                  ],
+                );
+              },
             ),
+          ],
           Expanded(child: pages[_index]),
         ],
       ),

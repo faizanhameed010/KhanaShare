@@ -7,6 +7,10 @@ import '../features/auth/application/session_provider.dart';
 import '../features/auth/presentation/onboarding_screen.dart';
 import '../features/auth/presentation/phone_auth_screen.dart';
 import '../features/auth/presentation/welcome_screen.dart';
+import '../features/catalog/domain/public_listing.dart';
+import '../features/catalog/presentation/business_listings_screen.dart';
+import '../features/catalog/presentation/create_listing_screen.dart';
+import '../features/catalog/presentation/listing_detail_screen.dart';
 import '../features/home/presentation/consumer_shell.dart';
 import '../features/organizations/presentation/my_applications_screen.dart';
 import '../features/organizations/presentation/register_org_screen.dart';
@@ -70,6 +74,29 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/admin/review',
         builder: (_, _) => const AdminReviewScreen(),
+      ),
+      GoRoute(
+        path: '/listing/:id',
+        builder: (_, state) {
+          final listing = state.extra as PublicListing;
+          return ListingDetailScreen(listing: listing);
+        },
+      ),
+      GoRoute(
+        path: '/org/:orgId/listings',
+        builder: (_, state) {
+          final orgId = state.pathParameters['orgId']!;
+          final orgType = state.uri.queryParameters['type'] ?? 'RESTAURANT';
+          return BusinessListingsScreen(orgId: orgId, orgType: orgType);
+        },
+      ),
+      GoRoute(
+        path: '/org/:orgId/create-listing',
+        builder: (_, state) {
+          final orgId = state.pathParameters['orgId']!;
+          final orgType = state.uri.queryParameters['type'] ?? 'RESTAURANT';
+          return CreateListingScreen(orgId: orgId, orgType: orgType);
+        },
       ),
     ],
   );

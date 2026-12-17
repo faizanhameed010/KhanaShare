@@ -41,8 +41,23 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /publicListings/{listingId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     match /config/{key} {
       allow read: if true;
+      allow write: if false;
+    }
+
+    match /listings/{listingId} {
+      allow read: if isOrgMember(resource.data.orgId) || isAdmin();
+      allow write: if false;
+    }
+
+    match /policies/{versionId} {
+      allow read: if isAdmin();
       allow write: if false;
     }
 
