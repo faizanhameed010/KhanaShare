@@ -130,41 +130,68 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                           ),
                         ),
                         for (final item in entry.value)
-                          Card(
-                            child: ListTile(
-                              title: Text(item.listing.title),
-                              subtitle: Text(
-                                '${formatPaisaAsRs(item.listing.priceSalePaisa)} × ${item.qty} = ${formatPaisaAsRs(item.lineTotalPaisa)}',
-                              ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    icon: const Icon(
-                                      Icons.remove_circle_outline,
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Card(
+                              child: ListTile(
+                                leading: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: SizedBox(
+                                    width: 48,
+                                    height: 48,
+                                    child:
+                                        item.listing.photoRefs.isNotEmpty &&
+                                            item.listing.photoRefs.first
+                                                .startsWith('assets/')
+                                        ? Image.asset(
+                                            item.listing.photoRefs.first,
+                                            fit: BoxFit.cover,
+                                          )
+                                        : Container(
+                                            color: KsColors.greenLight,
+                                            child: const Icon(
+                                              Icons.fastfood,
+                                              color: KsColors.green,
+                                            ),
+                                          ),
+                                  ),
+                                ),
+                                title: Text(item.listing.title),
+                                subtitle: Text(
+                                  '${formatPaisaAsRs(item.listing.priceSalePaisa)} × ${item.qty} = ${formatPaisaAsRs(item.lineTotalPaisa)}',
+                                ),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.remove_circle_outline,
+                                      ),
+                                      onPressed: _busy
+                                          ? null
+                                          : () => ref
+                                                .read(cartProvider.notifier)
+                                                .setQty(
+                                                  item.listing.listingId,
+                                                  item.qty - 1,
+                                                ),
                                     ),
-                                    onPressed: _busy
-                                        ? null
-                                        : () => ref
-                                              .read(cartProvider.notifier)
-                                              .setQty(
-                                                item.listing.listingId,
-                                                item.qty - 1,
-                                              ),
-                                  ),
-                                  Text('${item.qty}'),
-                                  IconButton(
-                                    icon: const Icon(Icons.add_circle_outline),
-                                    onPressed: _busy
-                                        ? null
-                                        : () => ref
-                                              .read(cartProvider.notifier)
-                                              .setQty(
-                                                item.listing.listingId,
-                                                item.qty + 1,
-                                              ),
-                                  ),
-                                ],
+                                    Text('${item.qty}'),
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.add_circle_outline,
+                                      ),
+                                      onPressed: _busy
+                                          ? null
+                                          : () => ref
+                                                .read(cartProvider.notifier)
+                                                .setQty(
+                                                  item.listing.listingId,
+                                                  item.qty + 1,
+                                                ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),

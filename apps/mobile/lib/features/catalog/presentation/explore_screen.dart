@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/money/pkr.dart';
 import '../../../shared/widgets/listing_photo.dart';
+import '../../../shared/widgets/status_pill.dart';
 import '../../auth/application/session_provider.dart';
 import '../data/catalog_repository.dart';
 import '../domain/public_listing.dart';
@@ -64,37 +65,52 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(
             KsSpacing.gutter,
-            12,
+            8,
             KsSpacing.gutter,
             4,
           ),
           child: Row(
             children: [
-              DropdownButton<String>(
-                value: city,
-                items: const [
-                  DropdownMenuItem(
-                    value: 'islamabad',
-                    child: Text('Islamabad'),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(KsSpacing.radiusSm),
+                  border: Border.all(color: KsColors.border),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: city,
+                    icon: const Icon(Icons.keyboard_arrow_down, size: 18),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'islamabad',
+                        child: Text('Islamabad'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'rawalpindi',
+                        child: Text('Rawalpindi'),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) {
+                        ref.read(selectedCityProvider.notifier).select(v);
+                      }
+                    },
                   ),
-                  DropdownMenuItem(
-                    value: 'rawalpindi',
-                    child: Text('Rawalpindi'),
-                  ),
-                ],
-                onChanged: (v) {
-                  if (v != null) {
-                    ref.read(selectedCityProvider.notifier).select(v);
-                  }
-                },
+                ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: TextField(
                   decoration: const InputDecoration(
                     hintText: 'Search surplus food…',
-                    prefixIcon: Icon(Icons.search),
+                    prefixIcon: Icon(Icons.search, size: 20),
                     isDense: true,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                   ),
                   onChanged: (v) =>
                       setState(() => _query = v.trim().toLowerCase()),
@@ -143,6 +159,11 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               ),
               const SizedBox(width: 8),
               ActionChip(
+                avatar: const Icon(
+                  Icons.volunteer_activism,
+                  size: 16,
+                  color: KsColors.green,
+                ),
                 label: const Text('Free Food'),
                 onPressed: () => context.push('/free-food'),
               ),
@@ -169,17 +190,33 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                 return const Center(
                   child: Padding(
                     padding: EdgeInsets.all(KsSpacing.gutter),
-                    child: Text(
-                      'No active surplus listings in this category right now.',
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.no_meals_outlined,
+                          size: 48,
+                          color: KsColors.mutedInk,
+                        ),
+                        SizedBox(height: 10),
+                        Text(
+                          'No active surplus listings in this category right now.',
+                        ),
+                      ],
                     ),
                   ),
                 );
               }
 
               return ListView.separated(
-                padding: const EdgeInsets.all(KsSpacing.gutter),
+                padding: const EdgeInsets.fromLTRB(
+                  KsSpacing.gutter,
+                  4,
+                  KsSpacing.gutter,
+                  KsSpacing.gutter,
+                ),
                 itemCount: filtered.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
+                separatorBuilder: (_, _) => const SizedBox(height: 14),
                 itemBuilder: (context, index) {
                   final item = filtered[index];
                   final disc = discountPercent(
@@ -187,92 +224,124 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     item.priceSalePaisa,
                   );
                   return Card(
+                    clipBehavior: Clip.antiAlias,
                     child: InkWell(
-                      borderRadius: BorderRadius.circular(KsSpacing.radius),
                       onTap: () => context.push(
                         '/listing/${item.listingId}',
                         extra: item,
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ListingPhoto(
-                              photoRefs: item.photoRefs,
-                              type: item.type,
-                              height: 140,
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    item.title,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Stack(
+                            children: [
+                              ListingPhoto(
+                                photoRefs: item.photoRefs,
+                                type: item.type,
+                                height: 164,
+                              ),
+                              if (disc > 0)
+                                Positioned(
+                                  top: 12,
+                                  left: 12,
+                                  child: StatusPill(
+                                    label: '-$disc%',
+                                    color: Colors.white,
+                                    backgroundColor: KsColors.green,
                                   ),
                                 ),
-                                if (disc > 0)
-                                  Chip(
-                                    label: Text('-$disc%'),
-                                    visualDensity: VisualDensity.compact,
+                              Positioned(
+                                top: 12,
+                                right: 12,
+                                child: StatusPill(
+                                  label:
+                                      '${item.availableQty} ${item.unitLabel} left',
+                                  color: Colors.white,
+                                  backgroundColor: KsColors.ink.withValues(
+                                    alpha: 0.78,
                                   ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Row(
+                                ),
+                              ),
+                            ],
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (item.orgLogoRef != null &&
-                                    item.orgLogoRef!.startsWith('assets/')) ...[
-                                  CircleAvatar(
-                                    radius: 12,
-                                    backgroundImage: AssetImage(
-                                      item.orgLogoRef!,
+                                Row(
+                                  children: [
+                                    if (item.orgLogoRef != null &&
+                                        item.orgLogoRef!.startsWith(
+                                          'assets/',
+                                        )) ...[
+                                      CircleAvatar(
+                                        radius: 13,
+                                        backgroundImage: AssetImage(
+                                          item.orgLogoRef!,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                    ],
+                                    Expanded(
+                                      child: Text(
+                                        '${item.orgName} · ${item.areaId.toUpperCase()}',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                ],
-                                Expanded(
-                                  child: Text(
-                                    '${item.orgName} · ${item.areaId.toUpperCase()}',
-                                  ),
+                                    const Icon(
+                                      Icons.verified,
+                                      size: 16,
+                                      color: KsColors.green,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  item.title,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Text(
+                                      formatPaisaAsRs(item.priceSalePaisa),
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 18,
+                                        color: KsColors.green,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      formatPaisaAsRs(item.priceOriginalPaisa),
+                                      style: const TextStyle(
+                                        decoration: TextDecoration.lineThrough,
+                                        color: KsColors.mutedInk,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    StatusPill(
+                                      label:
+                                          'Pickup ${timeFmt.format(item.pickupEndAt.toLocal())}',
+                                      color: KsColors.amber,
+                                      backgroundColor: KsColors.amberBg,
+                                      icon: Icons.schedule,
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                Text(
-                                  formatPaisaAsRs(item.priceSalePaisa),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                    color: KsColors.green,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  formatPaisaAsRs(item.priceOriginalPaisa),
-                                  style: const TextStyle(
-                                    decoration: TextDecoration.lineThrough,
-                                    color: Colors.grey,
-                                  ),
-                                ),
-                                const Spacer(),
-                                Text(
-                                  '${item.availableQty} ${item.unitLabel} left',
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Pickup by ${timeFmt.format(item.pickupEndAt.toLocal())}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   );

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/money/pkr.dart';
+import '../../../shared/widgets/status_pill.dart';
 import '../../auth/application/session_provider.dart';
 import '../data/orders_repository.dart';
 import '../domain/order_model.dart';
@@ -36,6 +37,8 @@ class OrdersScreen extends ConsumerWidget {
       child: Column(
         children: [
           const TabBar(
+            labelColor: KsColors.green,
+            indicatorColor: KsColors.green,
             tabs: [
               Tab(text: 'Active'),
               Tab(text: 'Completed'),
@@ -90,20 +93,54 @@ class _OrderList extends StatelessWidget {
     return ListView.separated(
       padding: const EdgeInsets.all(KsSpacing.gutter),
       itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
         final o = items[index];
         return Card(
-          child: ListTile(
-            title: Text('${o.title} (x${o.qty})'),
-            subtitle: Text(
-              '${o.orgName} · ${o.status}\n'
-              '${o.paymentStatus == 'CASH_RECORDED' ? 'Paid' : 'Cash due'}: ${formatPaisaAsRs(o.totalPaisa)} · '
-              'Pickup by ${fmt.format(o.pickupEndAt.toLocal())}',
-            ),
-            isThreeLine: true,
-            trailing: const Icon(Icons.chevron_right),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(KsSpacing.radius),
             onTap: () => context.push('/order/${o.id}', extra: o),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${o.title} ×${o.qty}',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ),
+                      StatusPill.forStatus(o.status),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    o.orgName,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Text(
+                        '${o.paymentStatus == 'CASH_RECORDED' ? 'Paid' : 'Cash due'}: ${formatPaisaAsRs(o.totalPaisa)}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: KsColors.green,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        'By ${fmt.format(o.pickupEndAt.toLocal())}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
         );
       },

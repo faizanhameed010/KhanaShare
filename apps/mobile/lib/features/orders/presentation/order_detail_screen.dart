@@ -6,6 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/money/pkr.dart';
+import '../../../shared/widgets/status_pill.dart';
 import '../data/orders_repository.dart';
 import '../domain/order_model.dart';
 
@@ -110,23 +111,45 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
         children: [
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(o.title, style: Theme.of(context).textTheme.titleLarge),
-                  const SizedBox(height: 4),
-                  Text('${o.orgName} · ${o.qty} ${o.unitLabel}'),
-                  const SizedBox(height: 8),
-                  Text(
-                    o.paymentStatus == 'CASH_RECORDED'
-                        ? 'Status: ${o.status} · Cash Recorded (${formatPaisaAsRs(o.totalPaisa)})'
-                        : 'Status: ${o.status} · Cash Due at Pickup: ${formatPaisaAsRs(o.totalPaisa)}',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          o.title,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      ),
+                      StatusPill.forStatus(o.status),
+                    ],
                   ),
                   const SizedBox(height: 6),
+                  Text('${o.orgName} · ${o.qty} ${o.unitLabel}'),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: KsColors.greenLight,
+                      borderRadius: BorderRadius.circular(KsSpacing.radiusSm),
+                    ),
+                    child: Text(
+                      o.paymentStatus == 'CASH_RECORDED'
+                          ? 'Cash Recorded: ${formatPaisaAsRs(o.totalPaisa)}'
+                          : 'Cash Due at Pickup: ${formatPaisaAsRs(o.totalPaisa)}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: KsColors.greenDark,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   Text(
                     'Pickup: ${fmt.format(o.pickupStartAt.toLocal())} – ${fmt.format(o.pickupEndAt.toLocal())}',
+                    style: Theme.of(context).textTheme.bodyMedium,
                   ),
                 ],
               ),
@@ -135,30 +158,51 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           const SizedBox(height: 16),
           if (o.isActive) ...[
             if (_bundle != null)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      QrImageView(
-                        data: '${o.id}|${_bundle!.token}',
-                        version: QrVersions.auto,
-                        size: 200,
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Fallback Code: ${_bundle!.fallbackCode}',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Expires at ${fmt.format(_bundle!.expiresAt.toLocal())}',
-                      ),
-                    ],
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      children: [
+                        Text(
+                          'Pickup Pass',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 12),
+                        QrImageView(
+                          data: '${o.id}|${_bundle!.token}',
+                          version: QrVersions.auto,
+                          size: 200,
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: KsColors.ivory,
+                            borderRadius: BorderRadius.circular(
+                              KsSpacing.radiusSm,
+                            ),
+                            border: Border.all(color: KsColors.border),
+                          ),
+                          child: Text(
+                            'Fallback Code: ${_bundle!.fallbackCode}',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Expires at ${fmt.format(_bundle!.expiresAt.toLocal())}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _busy ? null : _requestQr,
               icon: const Icon(Icons.qr_code),
@@ -167,7 +211,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
               ),
             ),
             if (canCancel) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               OutlinedButton(
                 onPressed: _busy ? null : _cancelOrder,
                 child: const Text('Cancel Reservation'),

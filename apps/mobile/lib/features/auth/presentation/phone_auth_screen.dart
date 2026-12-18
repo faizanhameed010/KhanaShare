@@ -88,7 +88,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
             try {
               await ref.read(authRepositoryProvider).signInWithCredential(cred);
               await _finishSignIn();
-            } catch (e) {
+            } catch (_) {
               if (!mounted) return;
               setState(() {
                 _busy = false;
@@ -155,63 +155,104 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              awaitingOtp
-                  ? 'Enter the 6-digit SMS code sent to ${_phoneCtrl.text}'
-                  : 'Enter your Pakistani mobile number (+92). One account per mobile number.',
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      awaitingOtp
+                          ? 'Verify 6-digit OTP'
+                          : 'Enter your mobile number',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      awaitingOtp
+                          ? 'Enter the SMS verification code sent to ${_phoneCtrl.text}.'
+                          : 'Pakistani mobile numbers (+923XXXXXXXXX or 03XXXXXXXXX). One account per number.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 16),
+                    if (!awaitingOtp) ...[
+                      TextField(
+                        controller: _phoneCtrl,
+                        keyboardType: TextInputType.phone,
+                        decoration: const InputDecoration(
+                          labelText: 'Mobile Number',
+                          hintText: '+923001110001',
+                          prefixIcon: Icon(Icons.phone_outlined),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      CheckboxListTile(
+                        value: _consentAccepted,
+                        onChanged: _busy
+                            ? null
+                            : (v) =>
+                                  setState(() => _consentAccepted = v ?? false),
+                        title: const Text(
+                          'I consent to SMS OTP verification and accept the Terms & Privacy Policy.',
+                          style: TextStyle(fontSize: 13),
+                        ),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding: EdgeInsets.zero,
+                      ),
+                    ] else ...[
+                      TextField(
+                        controller: _otpCtrl,
+                        keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        decoration: const InputDecoration(
+                          labelText: '6-digit OTP',
+                          hintText: '123456',
+                          prefixIcon: Icon(Icons.lock_outline),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          TextButton(
+                            onPressed: (_busy || _cooldown > 0)
+                                ? null
+                                : _sendOtp,
+                            child: Text(
+                              _cooldown > 0
+                                  ? 'Resend in ${_cooldown}s'
+                                  : 'Resend OTP',
+                            ),
+                          ),
+                          const Spacer(),
+                          TextButton(
+                            onPressed: _busy
+                                ? null
+                                : () => setState(() {
+                                    _verificationId = null;
+                                    _otpCtrl.clear();
+                                    _error = null;
+                                  }),
+                            child: const Text('Change number'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(height: 16),
-            if (!awaitingOtp) ...[
-              TextField(
-                controller: _phoneCtrl,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Mobile Number',
-                  hintText: '03001234567 or +923001234567',
-                ),
-              ),
-              const SizedBox(height: 12),
-              CheckboxListTile(
-                value: _consentAccepted,
-                onChanged: _busy
-                    ? null
-                    : (v) => setState(() => _consentAccepted = v ?? false),
-                title: const Text(
-                  'I consent to receive an SMS OTP and accept the Terms & Privacy Policy.',
-                ),
-                controlAffinity: ListTileControlAffinity.leading,
-                contentPadding: EdgeInsets.zero,
-              ),
-            ] else ...[
-              TextField(
-                controller: _otpCtrl,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                decoration: const InputDecoration(
-                  labelText: '6-digit OTP',
-                  hintText: '123456',
-                ),
-              ),
-              TextButton(
-                onPressed: (_busy || _cooldown > 0) ? null : _sendOtp,
-                child: Text(
-                  _cooldown > 0 ? 'Resend in ${_cooldown}s' : 'Resend OTP',
-                ),
-              ),
-              TextButton(
-                onPressed: _busy
-                    ? null
-                    : () => setState(() {
-                        _verificationId = null;
-                        _otpCtrl.clear();
-                        _error = null;
-                      }),
-                child: const Text('Change phone number'),
-              ),
-            ],
             if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(color: KsColors.danger)),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: KsColors.dangerBg,
+                  borderRadius: BorderRadius.circular(KsSpacing.radiusSm),
+                ),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: KsColors.danger),
+                ),
+              ),
             ],
             const Spacer(),
             FilledButton(
@@ -220,7 +261,10 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
                   ? const SizedBox(
                       height: 20,
                       width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
                     )
                   : Text(awaitingOtp ? 'Verify & Continue' : 'Send OTP'),
             ),

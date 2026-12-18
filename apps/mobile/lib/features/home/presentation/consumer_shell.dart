@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme.dart';
 import '../../../core/config/app_env.dart';
+import '../../../l10n/app_localizations.dart';
+import '../../../shared/widgets/status_pill.dart';
 import '../../auth/application/session_provider.dart';
 import '../../auth/domain/auth_context.dart';
 import '../../catalog/presentation/explore_screen.dart';
@@ -25,30 +28,47 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
   Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider).value;
     final dash = ref.watch(dashboardSelectionProvider);
+    final l10n = AppLocalizations.of(context);
+    final cartCount = ref.watch(cartProvider).fold<int>(0, (s, i) => s + i.qty);
 
-    final pages = [
-      const ExploreScreen(),
-      const ExploreScreen(),
-      const OrdersScreen(),
-      const DonateScreen(),
-      const AccountScreen(),
+    final pages = const [
+      ExploreScreen(),
+      ExploreScreen(),
+      OrdersScreen(),
+      DonateScreen(),
+      AccountScreen(),
     ];
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('KhanaShare'),
+        title: Row(
+          children: [
+            const Icon(
+              Icons.volunteer_activism,
+              color: KsColors.green,
+              size: 22,
+            ),
+            const SizedBox(width: 8),
+            Text(l10n?.appTitle ?? 'KhanaShare'),
+          ],
+        ),
         actions: [
           if (AppEnv.isDemo)
             const Padding(
               padding: EdgeInsets.only(right: 4),
-              child: Chip(label: Text('DEMO')),
+              child: StatusPill(
+                label: 'DEMO',
+                color: KsColors.amber,
+                backgroundColor: KsColors.amberBg,
+              ),
             ),
           IconButton(
             tooltip: 'Cart',
             onPressed: () => context.push('/cart'),
             icon: Badge.count(
-              count: ref.watch(cartProvider).fold(0, (s, i) => s + i.qty),
-              isLabelVisible: ref.watch(cartProvider).isNotEmpty,
+              count: cartCount,
+              isLabelVisible: cartCount > 0,
+              backgroundColor: KsColors.green,
               child: const Icon(Icons.shopping_cart_outlined),
             ),
           ),
@@ -56,77 +76,100 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
       ),
       body: Column(
         children: [
-          if (dash.kind == DashboardKind.organization) ...[
+          if (dash.kind == DashboardKind.organization)
             Builder(
               builder: (context) {
                 final org = session?.memberships
                     .where((m) => m.orgId == dash.orgId)
                     .firstOrNull;
-                return MaterialBanner(
-                  content: Text(
-                    'Active organization: ${org?.orgName ?? dash.orgId}',
+                return Container(
+                  margin: const EdgeInsets.fromLTRB(
+                    KsSpacing.gutter,
+                    4,
+                    KsSpacing.gutter,
+                    4,
                   ),
-                  actions: [
-                    if (org != null && org.orgType == 'CHARITY')
-                      TextButton(
-                        onPressed: () => context.push('/charity/${org.orgId}'),
-                        child: const Text('Charity Hub'),
-                      )
-                    else if (org != null) ...[
-                      TextButton(
-                        onPressed: () => context.push(
-                          '/org/${org.orgId}/listings?type=${org.orgType}',
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: KsColors.greenLight,
+                    borderRadius: BorderRadius.circular(KsSpacing.radiusSm),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.business,
+                        color: KsColors.green,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          org?.orgName ?? dash.orgId ?? '',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: KsColors.greenDark,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        child: const Text('Listings'),
                       ),
-                      TextButton(
-                        onPressed: () =>
-                            context.push('/org/${org.orgId}/orders'),
-                        child: const Text('Orders'),
-                      ),
+                      if (org != null && org.orgType == 'CHARITY')
+                        TextButton(
+                          onPressed: () =>
+                              context.push('/charity/${org.orgId}'),
+                          child: const Text('Charity Hub'),
+                        )
+                      else if (org != null) ...[
+                        TextButton(
+                          onPressed: () => context.push(
+                            '/org/${org.orgId}/listings?type=${org.orgType}',
+                          ),
+                          child: const Text('Listings'),
+                        ),
+                        TextButton(
+                          onPressed: () =>
+                              context.push('/org/${org.orgId}/orders'),
+                          child: const Text('Orders'),
+                        ),
+                      ],
                     ],
-                    TextButton(
-                      onPressed: () => ref
-                          .read(dashboardSelectionProvider.notifier)
-                          .select(const DashboardSelection.consumer()),
-                      child: const Text('Consumer Mode'),
-                    ),
-                  ],
+                  ),
                 );
               },
             ),
-          ],
           Expanded(child: pages[_index]),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home),
+            label: l10n?.navHome ?? 'Home',
           ),
           NavigationDestination(
-            icon: Icon(Icons.explore_outlined),
-            selectedIcon: Icon(Icons.explore),
-            label: 'Explore',
+            icon: const Icon(Icons.explore_outlined),
+            selectedIcon: const Icon(Icons.explore),
+            label: l10n?.navExplore ?? 'Explore',
           ),
           NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: 'Orders',
+            icon: const Icon(Icons.receipt_long_outlined),
+            selectedIcon: const Icon(Icons.receipt_long),
+            label: l10n?.navOrders ?? 'Orders',
           ),
           NavigationDestination(
-            icon: Icon(Icons.volunteer_activism_outlined),
-            selectedIcon: Icon(Icons.volunteer_activism),
-            label: 'Donate',
+            icon: const Icon(Icons.volunteer_activism_outlined),
+            selectedIcon: const Icon(Icons.volunteer_activism),
+            label: l10n?.navDonate ?? 'Donate',
           ),
           NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Account',
+            icon: const Icon(Icons.person_outline),
+            selectedIcon: const Icon(Icons.person),
+            label: l10n?.navAccount ?? 'Account',
           ),
         ],
       ),
