@@ -60,3 +60,7 @@ Source of truth: `KhanaShare_Master_Development_Brief` (SRS v1.0, 17 Dec 2026). 
 - [x] In-app `NotificationsScreen` & Admin Safety Reports / Quarantine tab
 - [x] Unit, rules, integration, and Flutter RTL tests passing
 ## Phase 7 — Release candidate  (AT-22, full report, APK)
+- [x] `README.md`, `docs/threat-model.md`, `docs/deployment.md`, `docs/demo-guide.md`, `docs/known-issues.md`
+- [x] Secrets & dependency audit (`NO_SECRETS_TRACKED`, `0 vulnerabilities`)
+- [x] Full backend (unit, rules, integration) & Flutter test suites passing
+- [x] Final Android debug APK built (`app-debug.apk`) & `docs/test-report.md` (AT-01..AT-22) completed
