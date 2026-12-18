@@ -276,7 +276,10 @@ class _NearbyPlacesMapState extends State<NearbyPlacesMap> {
                       if (cb != null) {
                         cb(selected!);
                       } else {
-                        context.push('/listing/${selected!.listingId}');
+                        context.push(
+                          '/listing/${selected!.listingId}',
+                          extra: selected,
+                        );
                       }
                     },
                     child: Padding(

@@ -218,8 +218,10 @@ class HomeScreen extends ConsumerWidget {
                   separatorBuilder: (_, _) => const SizedBox(width: 12),
                   itemBuilder: (context, index) => _PickupSoonCard(
                     item: pickupSoon[index],
-                    onTap: () =>
-                        context.push('/listing/${pickupSoon[index].listingId}'),
+                    onTap: () => context.push(
+                      '/listing/${pickupSoon[index].listingId}',
+                      extra: pickupSoon[index],
+                    ),
                   ),
                 ),
               ),
@@ -237,7 +239,8 @@ class HomeScreen extends ConsumerWidget {
             for (final item in featured) ...[
               _FeaturedDealTile(
                 item: item,
-                onTap: () => context.push('/listing/${item.listingId}'),
+                onTap: () =>
+                    context.push('/listing/${item.listingId}', extra: item),
               ),
               const SizedBox(height: 10),
             ],
