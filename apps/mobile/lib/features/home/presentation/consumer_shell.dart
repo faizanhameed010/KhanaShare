@@ -7,6 +7,7 @@ import '../../auth/application/session_provider.dart';
 import '../../auth/domain/auth_context.dart';
 import '../../catalog/presentation/explore_screen.dart';
 import '../../donate/presentation/donate_screen.dart';
+import '../../orders/application/cart_provider.dart';
 import '../../orders/presentation/orders_screen.dart';
 import '../../profile/presentation/account_screen.dart';
 
@@ -39,9 +40,18 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
         actions: [
           if (AppEnv.isDemo)
             const Padding(
-              padding: EdgeInsets.only(right: 12),
+              padding: EdgeInsets.only(right: 4),
               child: Chip(label: Text('DEMO')),
             ),
+          IconButton(
+            tooltip: 'Cart',
+            onPressed: () => context.push('/cart'),
+            icon: Badge.count(
+              count: ref.watch(cartProvider).fold(0, (s, i) => s + i.qty),
+              isLabelVisible: ref.watch(cartProvider).isNotEmpty,
+              child: const Icon(Icons.shopping_cart_outlined),
+            ),
+          ),
         ],
       ),
       body: Column(

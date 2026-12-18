@@ -8,6 +8,7 @@ import '../../../app/theme.dart';
 import '../../../core/money/pkr.dart';
 import '../../../shared/widgets/listing_photo.dart';
 import '../../auth/application/session_provider.dart';
+import '../../orders/application/cart_provider.dart';
 import '../../orders/data/orders_repository.dart';
 import '../domain/public_listing.dart';
 
@@ -224,10 +225,31 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
             Text(_error!, style: const TextStyle(color: KsColors.danger)),
           ],
           const SizedBox(height: 16),
+          if (!isExpired) ...[
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () {
+                      ref.read(cartProvider.notifier).addItem(listing, _qty);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Added $_qty × ${listing.title} to cart',
+                          ),
+                        ),
+                      );
+                    },
+              icon: const Icon(Icons.add_shopping_cart),
+              label: const Text('Add to Cart'),
+            ),
+            const SizedBox(height: 8),
+          ],
           FilledButton(
             onPressed: (isExpired || _busy) ? null : _reserve,
             child: Text(
-              isExpired ? 'No longer available' : 'Reserve (Cash on Pickup)',
+              isExpired
+                  ? 'No longer available'
+                  : 'Reserve Now (Cash on Pickup)',
             ),
           ),
         ],
