@@ -1,391 +1,465 @@
+import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
+import 'package:latlong2/latlong.dart' hide Path;
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme.dart';
 import '../../../core/money/pkr.dart';
-import '../../../shared/widgets/status_pill.dart';
+import '../../../shared/widgets/listing_photo.dart';
 import '../domain/public_listing.dart';
 
-/// Relative normalized (0..1) coordinates for pilot areas in Islamabad & Rawalpindi.
-const Map<String, Offset> _areaCoords = {
-  // Islamabad sectors (west -> east, north -> south)
-  'f11': Offset(0.20, 0.28),
-  'f10': Offset(0.42, 0.30),
-  'g9': Offset(0.66, 0.50),
-  'g13': Offset(0.22, 0.68),
-  // Rawalpindi areas
-  'saddar': Offset(0.40, 0.45),
-  'satellite_town': Offset(0.70, 0.35),
-};
-
+/// Real OpenStreetMap-powered map of nearby surplus food places in Islamabad/Rawalpindi.
 class NearbyPlacesMap extends StatefulWidget {
   const NearbyPlacesMap({
     super.key,
     required this.cityId,
-    required this.userAreaId,
     required this.listings,
+    this.userAreaId,
+    this.onOpenListing,
   });
 
   final String cityId;
-  final String userAreaId;
   final List<PublicListing> listings;
+  final String? userAreaId;
+  final ValueChanged<PublicListing>? onOpenListing;
 
   @override
   State<NearbyPlacesMap> createState() => _NearbyPlacesMapState();
 }
 
 class _NearbyPlacesMapState extends State<NearbyPlacesMap> {
-  String? _selectedListingId;
+  final MapController _mapController = MapController();
+  String? _selectedId;
 
-  Offset _pinOffset(PublicListing item, int indexInArea) {
-    final base = _areaCoords[item.areaId] ?? const Offset(0.50, 0.50);
-    // Slight deterministic fan-out when multiple places share the same sector
-    final dx = (indexInArea % 2 == 0 ? -1 : 1) * (indexInArea * 0.045);
-    final dy = ((indexInArea ~/ 2) % 2 == 0 ? 1 : -1) * (indexInArea * 0.035);
-    return Offset(
-      (base.dx + dx).clamp(0.10, 0.90),
-      (base.dy + dy).clamp(0.14, 0.84),
-    );
+  static const _islamabadCenter = LatLng(33.7025, 73.0380);
+  static const _rawalpindiCenter = LatLng(33.5973, 73.0479);
+
+  static const _areaLatLng = <String, LatLng>{
+    'f6': LatLng(33.7294, 73.0752),
+    'f7': LatLng(33.7215, 73.0561),
+    'f8': LatLng(33.7113, 73.0389),
+    'f10': LatLng(33.6941, 73.0124),
+    'f11': LatLng(33.6848, 72.9898),
+    'g9': LatLng(33.6884, 73.0332),
+    'g13': LatLng(33.6662, 72.9635),
+    'blue_area': LatLng(33.7077, 73.0598),
+    'i8': LatLng(33.6683, 73.0748),
+    'saddar': LatLng(33.5973, 73.0479),
+    'satellite_town': LatLng(33.6352, 73.0706),
+  };
+
+  LatLng _centerForCity(String cityId) =>
+      cityId == 'rawalpindi' ? _rawalpindiCenter : _islamabadCenter;
+
+  LatLng _latLngForListing(PublicListing item, int index) {
+    if (item.lat != null && item.lng != null) {
+      return LatLng(item.lat!, item.lng!);
+    }
+    final base = _areaLatLng[item.areaId] ?? _centerForCity(widget.cityId);
+    // Small deterministic offset if multiple fallback listings share an area.
+    final delta = (index % 4) * 0.0014;
+    return LatLng(base.latitude + delta, base.longitude + delta);
   }
 
-  Color _pinColor(String type) {
-    switch (type) {
-      case 'PACKAGED':
-        return const Color(0xFF1E6F9F);
-      case 'PRODUCE':
-        return const Color(0xFF2E7D32);
-      default:
-        return KsColors.green;
+  @override
+  void didUpdateWidget(covariant NearbyPlacesMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.cityId != widget.cityId) {
+      _mapController.move(_centerForCity(widget.cityId), 12.6);
+      _selectedId = null;
     }
   }
 
-  IconData _pinIcon(String type) {
-    switch (type) {
-      case 'PACKAGED':
-        return Icons.inventory_2;
-      case 'PRODUCE':
-        return Icons.eco;
-      default:
-        return Icons.restaurant;
-    }
+  @override
+  void dispose() {
+    _mapController.dispose();
+    super.dispose();
   }
+
+  Color _pinColor(String type, ColorScheme scheme) => switch (type) {
+    'PREPARED' => scheme.primary,
+    'PACKAGED' => const Color(0xFF0284C7),
+    'PRODUCE' => const Color(0xFFEA580C),
+    _ => scheme.secondary,
+  };
+
+  IconData _pinIcon(String type) => switch (type) {
+    'PREPARED' => Icons.restaurant_rounded,
+    'PACKAGED' => Icons.local_grocery_store_rounded,
+    'PRODUCE' => Icons.eco_rounded,
+    _ => Icons.storefront_rounded,
+  };
 
   @override
   Widget build(BuildContext context) {
-    final selected =
-        widget.listings
-            .where((l) => l.listingId == _selectedListingId)
-            .firstOrNull ??
-        widget.listings.firstOrNull;
+    final scheme = Theme.of(context).colorScheme;
+    final listings = widget.listings;
+    PublicListing? selected;
+    if (listings.isNotEmpty) {
+      selected = listings.firstWhere(
+        (l) => l.listingId == _selectedId,
+        orElse: () => listings.first,
+      );
+    }
 
-    final userCenter =
-        _areaCoords[widget.userAreaId] ?? const Offset(0.42, 0.30);
-    final areaCounts = <String, int>{};
+    final initialCenter = _centerForCity(widget.cityId);
+    final userAreaPoint =
+        _areaLatLng[widget.userAreaId] ??
+        (widget.cityId == 'rawalpindi'
+            ? _rawalpindiCenter
+            : const LatLng(33.6941, 73.0124)); // F-10 Markaz demo user location
 
-    return Column(
-      children: [
-        Container(
-          height: 260,
-          margin: const EdgeInsets.symmetric(horizontal: KsSpacing.gutter),
+    final markers = <Marker>[
+      Marker(
+        point: userAreaPoint,
+        width: 28,
+        height: 28,
+        child: Container(
           decoration: BoxDecoration(
-            color: const Color(0xFFEAF0E8),
-            borderRadius: BorderRadius.circular(KsSpacing.radius),
-            border: Border.all(color: KsColors.border),
+            color: const Color(0xFF2563EB).withValues(alpha: 0.22),
+            shape: BoxShape.circle,
           ),
-          clipBehavior: Clip.antiAlias,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final w = constraints.maxWidth;
-              final h = constraints.maxHeight;
-
-              return Stack(
-                children: [
-                  InteractiveViewer(
-                    minScale: 1.0,
-                    maxScale: 2.4,
-                    child: SizedBox(
-                      width: w,
-                      height: h,
-                      child: Stack(
-                        children: [
-                          CustomPaint(
-                            size: Size(w, h),
-                            painter: _SectorGridPainter(cityId: widget.cityId),
-                          ),
-                          // Sector labels
-                          for (final entry in _areaCoords.entries)
-                            if (_isAreaInCity(entry.key, widget.cityId))
-                              Positioned(
-                                left: entry.value.dx * w - 20,
-                                top: entry.value.dy * h + 18,
-                                child: Text(
-                                  entry.key.toUpperCase().replaceAll('_', ' '),
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: KsColors.ink.withValues(alpha: 0.45),
-                                  ),
-                                ),
-                              ),
-                          // User current area indicator
-                          Positioned(
-                            left: userCenter.dx * w - 10,
-                            top: userCenter.dy * h - 10,
-                            child: Tooltip(
-                              message:
-                                  'Your area (${widget.userAreaId.toUpperCase()})',
-                              child: Container(
-                                width: 20,
-                                height: 20,
-                                decoration: BoxDecoration(
-                                  color: Colors.blue.withValues(alpha: 0.22),
-                                  shape: BoxShape.circle,
-                                ),
-                                alignment: Alignment.center,
-                                child: Container(
-                                  width: 10,
-                                  height: 10,
-                                  decoration: BoxDecoration(
-                                    color: Colors.blue.shade700,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 2,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          // Nearby place pins
-                          for (final item in widget.listings)
-                            Builder(
-                              builder: (context) {
-                                final count = areaCounts[item.areaId] ?? 0;
-                                areaCounts[item.areaId] = count + 1;
-                                final pos = _pinOffset(item, count);
-                                final isSel =
-                                    selected?.listingId == item.listingId;
-                                final color = _pinColor(item.type);
-
-                                return Positioned(
-                                  left: (pos.dx * w - 42).clamp(6.0, w - 92),
-                                  top: (pos.dy * h - 18).clamp(6.0, h - 40),
-                                  child: GestureDetector(
-                                    key: Key('map_pin_${item.listingId}'),
-                                    onTap: () => setState(
-                                      () => _selectedListingId = item.listingId,
-                                    ),
-                                    child: AnimatedScale(
-                                      scale: isSel ? 1.08 : 1.0,
-                                      duration: const Duration(
-                                        milliseconds: 150,
-                                      ),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 5,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isSel ? KsColors.ink : color,
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                          border: Border.all(
-                                            color: Colors.white,
-                                            width: isSel ? 2.5 : 1.5,
-                                          ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black.withValues(
-                                                alpha: 0.18,
-                                              ),
-                                              blurRadius: 6,
-                                              offset: const Offset(0, 2),
-                                            ),
-                                          ],
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              _pinIcon(item.type),
-                                              size: 13,
-                                              color: Colors.white,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              formatPaisaAsRs(
-                                                item.priceSalePaisa,
-                                              ),
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w800,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                );
-                              },
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    top: 10,
-                    left: 10,
-                    child: StatusPill(
-                      label:
-                          '${widget.cityId.toUpperCase()} · ${widget.listings.length} nearby',
-                      color: KsColors.ink,
-                      backgroundColor: Colors.white.withValues(alpha: 0.92),
-                      icon: Icons.near_me,
-                    ),
-                  ),
-                ],
-              );
-            },
+          alignment: Alignment.center,
+          child: Container(
+            width: 14,
+            height: 14,
+            decoration: BoxDecoration(
+              color: const Color(0xFF2563EB),
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2.5),
+            ),
           ),
         ),
-        if (selected != null) ...[
-          const SizedBox(height: 10),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: KsSpacing.gutter),
-            child: Card(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(KsSpacing.radius),
-                onTap: () => context.push(
-                  '/listing/${selected.listingId}',
-                  extra: selected,
+      ),
+      for (var i = 0; i < listings.length; i++)
+        _buildListingMarker(
+          item: listings[i],
+          point: _latLngForListing(listings[i], i),
+          isSelected: selected?.listingId == listings[i].listingId,
+          scheme: scheme,
+        ),
+    ];
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(22),
+      child: Container(
+        height: 290,
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: scheme.outlineVariant.withValues(alpha: 0.6),
+          ),
+        ),
+        child: Stack(
+          children: [
+            FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: initialCenter,
+                initialZoom: 12.6,
+                minZoom: 11.0,
+                maxZoom: 17.5,
+                interactionOptions: const InteractionOptions(
+                  flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
-                    children: [
-                      if (selected.orgLogoRef != null &&
-                          selected.orgLogoRef!.startsWith('assets/'))
-                        CircleAvatar(
-                          radius: 20,
-                          backgroundImage: AssetImage(selected.orgLogoRef!),
-                        )
-                      else
-                        CircleAvatar(
-                          radius: 20,
-                          backgroundColor: KsColors.greenLight,
-                          child: Icon(
-                            _pinIcon(selected.type),
-                            color: KsColors.green,
-                          ),
-                        ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              selected.title,
-                              style: Theme.of(context).textTheme.titleMedium,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              '${selected.orgName} · ${selected.areaId.toUpperCase()} · ${selected.availableQty} left',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            formatPaisaAsRs(selected.priceSalePaisa),
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              color: KsColors.green,
-                            ),
-                          ),
-                          const Text(
-                            'View Deal →',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: KsColors.green,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'pk.khanashare.app',
+                  maxZoom: 18,
+                ),
+                MarkerLayer(markers: markers),
+              ],
+            ),
+
+            // Top-left city badge
+            Positioned(
+              top: 10,
+              left: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.surface.withValues(alpha: 0.94),
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 6,
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.near_me_rounded,
+                      size: 14,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      widget.cityId == 'rawalpindi'
+                          ? 'Rawalpindi • ${listings.length} nearby'
+                          : 'Islamabad • ${listings.length} nearby',
+                      style: Theme.of(context).textTheme.labelMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ),
-        ],
-      ],
+
+            // Top-right OSM attribution & recenter button
+            Positioned(
+              top: 10,
+              right: 10,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.surface.withValues(alpha: 0.88),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '© OpenStreetMap',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontSize: 10,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Material(
+                    color: scheme.surface.withValues(alpha: 0.94),
+                    shape: const CircleBorder(),
+                    elevation: 2,
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => _mapController.move(initialCenter, 12.6),
+                      child: Padding(
+                        padding: const EdgeInsets.all(7),
+                        child: Icon(
+                          Icons.my_location_rounded,
+                          size: 16,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Bottom selected deal preview card
+            if (selected != null)
+              Positioned(
+                left: 10,
+                right: 10,
+                bottom: 10,
+                child: Material(
+                  color: scheme.surface.withValues(alpha: 0.96),
+                  borderRadius: BorderRadius.circular(16),
+                  elevation: 3,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () {
+                      final cb = widget.onOpenListing;
+                      if (cb != null) {
+                        cb(selected!);
+                      } else {
+                        context.push('/listing/${selected!.listingId}');
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(10),
+                      child: Row(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: SizedBox(
+                              width: 52,
+                              height: 52,
+                              child: ListingPhoto(
+                                photoRefs: selected.photoRefs,
+                                type: selected.type,
+                                height: 52,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  children: [
+                                    if (selected.orgLogoRef != null) ...[
+                                      CircleAvatar(
+                                        radius: 8,
+                                        backgroundImage: AssetImage(
+                                          selected.orgLogoRef!,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                    ],
+                                    Expanded(
+                                      child: Text(
+                                        selected.orgName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .labelSmall
+                                            ?.copyWith(
+                                              color: scheme.onSurfaceVariant,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Text(
+                                  selected.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.titleSmall
+                                      ?.copyWith(fontWeight: FontWeight.w800),
+                                ),
+                                Text(
+                                  '${selected.areaId.toUpperCase().replaceAll('_', ' ')} • ${selected.availableQty} left',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scheme.primary,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              formatPaisaAsRs(selected.priceSalePaisa),
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: scheme.onPrimary,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 
-  bool _isAreaInCity(String areaId, String cityId) {
-    if (cityId == 'rawalpindi') {
-      return areaId == 'saddar' || areaId == 'satellite_town';
-    }
-    return areaId == 'f10' ||
-        areaId == 'f11' ||
-        areaId == 'g9' ||
-        areaId == 'g13';
+  Marker _buildListingMarker({
+    required PublicListing item,
+    required LatLng point,
+    required bool isSelected,
+    required ColorScheme scheme,
+  }) {
+    final color = _pinColor(item.type, scheme);
+    return Marker(
+      point: point,
+      width: 140,
+      height: 54,
+      alignment: Alignment.topCenter,
+      child: GestureDetector(
+        key: Key('map_pin_${item.listingId}'),
+        onTap: () {
+          setState(() => _selectedId = item.listingId);
+          _mapController.move(point, _mapController.camera.zoom);
+        },
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              decoration: BoxDecoration(
+                color: isSelected ? scheme.onSurface : color,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.22),
+                    blurRadius: 6,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(_pinIcon(item.type), size: 13, color: Colors.white),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      formatPaisaAsRs(item.priceSalePaisa),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            CustomPaint(
+              size: const Size(10, 6),
+              painter: _PinPointerPainter(
+                color: isSelected ? scheme.onSurface : color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 
-class _SectorGridPainter extends CustomPainter {
-  const _SectorGridPainter({required this.cityId});
-  final String cityId;
+class _PinPointerPainter extends CustomPainter {
+  const _PinPointerPainter({required this.color});
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final roadPaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.75)
-      ..strokeWidth = 3;
-    final avenuePaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.9)
-      ..strokeWidth = 6;
-    final greenBeltPaint = Paint()..color = const Color(0xFFD5E5D2);
-
-    // Subtle park/green belt strip
-    canvas.drawRect(
-      Rect.fromLTWH(0, size.height * 0.06, size.width, 16),
-      greenBeltPaint,
-    );
-
-    // Sector grid roads
-    for (final frac in [0.25, 0.50, 0.75]) {
-      canvas.drawLine(
-        Offset(size.width * frac, 0),
-        Offset(size.width * frac, size.height),
-        roadPaint,
-      );
-      canvas.drawLine(
-        Offset(0, size.height * frac),
-        Offset(size.width, size.height * frac),
-        roadPaint,
-      );
-    }
-
-    // Main avenue
-    canvas.drawLine(
-      Offset(0, size.height * 0.42),
-      Offset(size.width, size.height * 0.42),
-      avenuePaint,
-    );
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..lineTo(size.width, 0)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(covariant _SectorGridPainter oldDelegate) =>
-      oldDelegate.cityId != cityId;
+  bool shouldRepaint(covariant _PinPointerPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

@@ -13,6 +13,7 @@ import '../../donate/presentation/donate_screen.dart';
 import '../../orders/application/cart_provider.dart';
 import '../../orders/presentation/orders_screen.dart';
 import '../../profile/presentation/account_screen.dart';
+import 'home_screen.dart';
 
 class ConsumerShell extends ConsumerStatefulWidget {
   const ConsumerShell({super.key});
@@ -31,12 +32,17 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
     final l10n = AppLocalizations.of(context);
     final cartCount = ref.watch(cartProvider).fold<int>(0, (s, i) => s + i.qty);
 
-    final pages = const [
-      ExploreScreen(),
-      ExploreScreen(),
-      OrdersScreen(),
-      DonateScreen(),
-      AccountScreen(),
+    final pages = [
+      HomeScreen(
+        onExploreCategory: (cat) {
+          ref.read(selectedCategoryProvider.notifier).select(cat);
+          setState(() => _index = 1);
+        },
+      ),
+      const ExploreScreen(),
+      const OrdersScreen(),
+      const DonateScreen(),
+      const AccountScreen(),
     ];
 
     return Scaffold(
