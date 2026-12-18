@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/money/pkr.dart';
+import '../../../shared/widgets/listing_photo.dart';
 import '../../auth/application/session_provider.dart';
 import '../../orders/data/orders_repository.dart';
 import '../domain/public_listing.dart';
@@ -86,6 +87,12 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       body: ListView(
         padding: const EdgeInsets.all(KsSpacing.gutter),
         children: [
+          ListingPhoto(
+            photoRefs: listing.photoRefs,
+            type: listing.type,
+            height: 210,
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               const Icon(Icons.verified, color: KsColors.green, size: 18),

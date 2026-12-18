@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/money/pkr.dart';
+import '../../../shared/widgets/listing_photo.dart';
 import '../../auth/application/session_provider.dart';
 import '../data/catalog_repository.dart';
 import '../domain/public_listing.dart';
@@ -197,6 +198,12 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            ListingPhoto(
+                              photoRefs: item.photoRefs,
+                              type: item.type,
+                              height: 140,
+                            ),
+                            const SizedBox(height: 10),
                             Row(
                               children: [
                                 Expanded(
