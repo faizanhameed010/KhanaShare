@@ -252,29 +252,31 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
                         'Condition: ${listing.produceCondition} (${listing.packWeightGrams ?? 0}g/pack)',
                       ),
                     ),
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: listing.allergenStatus == 'UNKNOWN'
-                          ? KsColors.dangerBg
-                          : KsColors.greenLight,
-                      borderRadius: BorderRadius.circular(KsSpacing.radiusSm),
-                    ),
-                    child: Text(
-                      listing.allergenStatus == 'KNOWN' &&
-                              listing.allergenList.isNotEmpty
-                          ? 'Allergens: ${listing.allergenList.join(', ')}'
-                          : 'Allergens: Unknown — check with seller if you have allergies.',
-                      style: TextStyle(
+                  if (listing.type != 'PRODUCE') ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
                         color: listing.allergenStatus == 'UNKNOWN'
-                            ? KsColors.danger
-                            : KsColors.greenDark,
-                        fontWeight: FontWeight.w600,
+                            ? KsColors.dangerBg
+                            : KsColors.greenLight,
+                        borderRadius: BorderRadius.circular(KsSpacing.radiusSm),
+                      ),
+                      child: Text(
+                        listing.allergenStatus == 'KNOWN' &&
+                                listing.allergenList.isNotEmpty
+                            ? 'Allergens: ${listing.allergenList.join(', ')}'
+                            : 'Allergens: Unknown — check with seller if you have allergies.',
+                        style: TextStyle(
+                          color: listing.allergenStatus == 'UNKNOWN'
+                              ? KsColors.danger
+                              : KsColors.greenDark,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
