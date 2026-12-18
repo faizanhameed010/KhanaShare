@@ -222,8 +222,24 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                               ],
                             ),
                             const SizedBox(height: 4),
-                            Text(
-                              '${item.orgName} · ${item.areaId.toUpperCase()}',
+                            Row(
+                              children: [
+                                if (item.orgLogoRef != null &&
+                                    item.orgLogoRef!.startsWith('assets/')) ...[
+                                  CircleAvatar(
+                                    radius: 12,
+                                    backgroundImage: AssetImage(
+                                      item.orgLogoRef!,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ],
+                                Expanded(
+                                  child: Text(
+                                    '${item.orgName} · ${item.areaId.toUpperCase()}',
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 6),
                             Row(

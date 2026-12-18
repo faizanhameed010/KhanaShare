@@ -24,6 +24,7 @@ class PublicListing {
     required this.status,
     required this.version,
     this.photoRefs = const [],
+    this.orgLogoRef,
     this.packWeightGrams,
     this.markedDateType,
     this.markedDateRaw,
@@ -56,6 +57,7 @@ class PublicListing {
   final String status;
   final int version;
   final List<String> photoRefs;
+  final String? orgLogoRef;
 
   factory PublicListing.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data()!;
@@ -86,6 +88,7 @@ class PublicListing {
       status: d['status'] as String? ?? 'ACTIVE',
       version: (d['version'] as num?)?.toInt() ?? 1,
       photoRefs: List<String>.from(d['photoRefs'] as List? ?? const []),
+      orgLogoRef: d['orgLogoRef'] as String?,
     );
   }
 }

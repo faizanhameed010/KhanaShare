@@ -95,9 +95,17 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
           const SizedBox(height: 12),
           Row(
             children: [
+              if (listing.orgLogoRef != null &&
+                  listing.orgLogoRef!.startsWith('assets/')) ...[
+                CircleAvatar(
+                  radius: 14,
+                  backgroundImage: AssetImage(listing.orgLogoRef!),
+                ),
+                const SizedBox(width: 8),
+              ],
               const Icon(Icons.verified, color: KsColors.green, size: 18),
               const SizedBox(width: 6),
-              Text('${listing.orgName} · Platform verified'),
+              Expanded(child: Text('${listing.orgName} · Platform verified')),
             ],
           ),
           const SizedBox(height: 12),
