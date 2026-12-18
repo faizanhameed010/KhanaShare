@@ -56,7 +56,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/welcome';
       }
 
-      if (isAuthRoute && (session.isAuthenticated || session.isGuest)) {
+      if (loc == '/welcome' && (session.isAuthenticated || session.isGuest)) {
+        return '/home';
+      }
+
+      if (loc == '/auth/phone' && session.isAuthenticated) {
         return '/home';
       }
 
