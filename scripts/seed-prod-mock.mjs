@@ -99,8 +99,22 @@ async function main() {
     }
   }
 
+  let authEnabled = true;
   for (const u of DEMO_USERS) {
-    await upsertAuthUser(u);
+    if (authEnabled) {
+      try {
+        await upsertAuthUser(u);
+      } catch (err) {
+        if (err?.code === "auth/configuration-not-found") {
+          authEnabled = false;
+          console.warn(
+            "WARN: Firebase Auth is not initialized yet on this project. Skipping Auth users and seeding Firestore data...",
+          );
+        } else {
+          throw err;
+        }
+      }
+    }
     batch.set(db.collection("users").doc(u.uid), {
       displayName: u.name,
       cityId: u.city,

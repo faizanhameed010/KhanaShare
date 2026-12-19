@@ -9,15 +9,15 @@ const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 
-const projectId = process.env.FIREBASE_PROJECT_ID || "demo-khanashare";
-if (!projectId.startsWith("demo-")) {
-  console.error(`REFUSED: Project ID "${projectId}" does not start with "demo-".`);
-  process.exit(1);
-}
 if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST) {
   console.error(
     "REFUSED: FIRESTORE_EMULATOR_HOST and FIREBASE_AUTH_EMULATOR_HOST must be set (demo-only).",
   );
+  process.exit(1);
+}
+const projectId = process.env.FIREBASE_PROJECT_ID || "demo-khanashare";
+if (!projectId.startsWith("demo-") && projectId !== "khanashare-prod") {
+  console.error(`REFUSED: Project ID "${projectId}" is not allowed for emulator seeding.`);
   process.exit(1);
 }
 
