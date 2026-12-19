@@ -29,6 +29,14 @@
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "cityId", "order": "ASCENDING" },
+        { "fieldPath": "effectiveCutoffAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "publicListings",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "cityId", "order": "ASCENDING" },
         { "fieldPath": "type", "order": "ASCENDING" },
         { "fieldPath": "effectiveCutoffAt", "order": "ASCENDING" }
       ]
