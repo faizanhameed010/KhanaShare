@@ -28,6 +28,8 @@ abstract class AuthRepository {
     String? consentVersion,
   });
   Future<void> updateProfile({
+    String? avatarId,
+    String? address,
     String? displayName,
     String? cityId,
     String? areaId,
@@ -72,6 +74,10 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<UserCredential> signInWithCredential(PhoneAuthCredential credential) {
+    final user = _auth.currentUser;
+    if (user != null && user.phoneNumber == null) {
+      return user.linkWithCredential(credential);
+    }
     return _auth.signInWithCredential(credential);
   }
 
@@ -84,7 +90,7 @@ class FirebaseAuthRepository implements AuthRepository {
       verificationId: verificationId,
       smsCode: smsCode,
     );
-    return _auth.signInWithCredential(cred);
+    return signInWithCredential(cred);
   }
 
   @override
@@ -126,6 +132,8 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> updateProfile({
+    String? avatarId,
+    String? address,
     String? displayName,
     String? cityId,
     String? areaId,
@@ -133,6 +141,8 @@ class FirebaseAuthRepository implements AuthRepository {
   }) async {
     await _functions.httpsCallable('updateProfile').call<Map<String, dynamic>>({
       'requestId': _uuid.v4(),
+      'avatarId': ?avatarId,
+      'address': ?address,
       'displayName': ?displayName,
       'cityId': ?cityId,
       'areaId': ?areaId,

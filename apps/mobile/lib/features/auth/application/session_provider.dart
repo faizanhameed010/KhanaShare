@@ -7,7 +7,9 @@ import '../domain/auth_context.dart';
 
 class LocaleNotifier extends Notifier<Locale> {
   @override
-  Locale build() => const Locale('en');
+  Locale build() => Locale(
+    ref.watch(sessionProvider.select((s) => s.value?.profile?.locale)) ?? 'en',
+  );
   void setLocale(Locale locale) => state = locale;
 }
 
@@ -58,18 +60,27 @@ class SessionNotifier extends AsyncNotifier<AppSessionContext?> {
     }
     final repo = ref.watch(authRepositoryProvider);
     final user = repo.currentUser;
-    if (user == null) {
+    if (user?.phoneNumber == null) {
       return null;
     }
     return repo.bootstrapProfile();
   }
 
   Future<void> refreshSession() async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(() async {
-      final repo = ref.read(authRepositoryProvider);
-      if (repo.currentUser == null) return null;
-      final ctx = await repo.bootstrapProfile();
+    final repo = ref.read(authRepositoryProvider);
+    final uid = repo.currentUser?.uid;
+    if (uid == null) {
+      state = const AsyncData(null);
+      return;
+    }
+    final result = await AsyncValue.guard(repo.bootstrapProfile);
+    if (!ref.mounted ||
+        repo.currentUser?.uid != uid ||
+        ref.read(guestModeProvider)) {
+      return;
+    }
+    final ctx = result.value;
+    if (ctx != null) {
       final currentDash = ref.read(dashboardSelectionProvider);
       if (currentDash.kind == DashboardKind.admin && !ctx.isAdmin) {
         ref
@@ -81,8 +92,8 @@ class SessionNotifier extends AsyncNotifier<AppSessionContext?> {
             .read(dashboardSelectionProvider.notifier)
             .select(const DashboardSelection.consumer());
       }
-      return ctx;
-    });
+    }
+    state = result;
   }
 
   void enterGuestMode() {

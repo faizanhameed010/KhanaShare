@@ -37,6 +37,8 @@ class _FakeAuthRepo implements AuthRepository {
   ) => throw UnimplementedError();
   @override
   Future<void> updateProfile({
+    String? avatarId,
+    String? address,
     String? displayName,
     String? cityId,
     String? areaId,

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { getFirestore, Timestamp } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
@@ -257,6 +257,10 @@ export const submitApplication = onCall(
         }
       }
 
+      const expectedKind = input.requestedOrgType === "CHARITY" ? "ORG_CHARITY_REG" : "ORG_LICENSE";
+      if (!evSnaps.some((ev) => ev.get("kind") === expectedKind)) {
+        fail("invalid-argument", "INVALID_INPUT", "Please attach the required registration or licence.");
+      }
       const now = Timestamp.now();
       const appRef = input.applicationId
         ? db.collection("applications").doc(input.applicationId)
@@ -444,6 +448,12 @@ export const reviewApplication = onCall(
       const now = Timestamp.now();
       const nextVersion = (app.version as number) + 1;
 
+      // Applicants can read their own application. Keep internal comments separate.
+      if (input.privateNotes) {
+        tx.set(appRef.collection("reviewNotes").doc(input.requestId), {
+          authorUid: auth.uid, text: input.privateNotes, createdAt: now,
+        });
+      }
       if (input.decision === "START_REVIEW") {
         if (currentStatus !== "SUBMITTED") {
           fail("failed-precondition", "INVALID_STATE", "Only submitted applications can enter review.");
@@ -482,7 +492,7 @@ export const reviewApplication = onCall(
           status: nextStatus,
           assignedReviewerUid: auth.uid,
           userFacingReason: input.reason,
-          privateNotes: input.privateNotes ?? null,
+          privateNotes: FieldValue.delete(),
           decisionAt: now,
           version: nextVersion,
           updatedAt: now,
@@ -586,7 +596,7 @@ export const reviewApplication = onCall(
         status: "APPROVED",
         assignedReviewerUid: auth.uid,
         userFacingReason: input.reason,
-        privateNotes: input.privateNotes ?? null,
+        privateNotes: FieldValue.delete(),
         approvedOrgId: orgId,
         decisionAt: now,
         version: nextVersion,

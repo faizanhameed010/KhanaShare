@@ -13,6 +13,7 @@ import '../../donate/presentation/donate_screen.dart';
 import '../../orders/application/cart_provider.dart';
 import '../../orders/presentation/orders_screen.dart';
 import '../../profile/presentation/account_screen.dart';
+import '../../profile/presentation/profile_avatar.dart';
 import 'home_screen.dart';
 
 class ConsumerShell extends ConsumerStatefulWidget {
@@ -32,6 +33,10 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
     final l10n = AppLocalizations.of(context);
     final cartCount = ref.watch(cartProvider).fold<int>(0, (s, i) => s + i.qty);
 
+    final profile = session?.profile;
+    final avatar = profile == null
+        ? null
+        : ProfileAvatar.fromId(profile.avatarId).picture(radius: 13);
     final pages = [
       HomeScreen(
         onExploreCategory: (cat) {
@@ -173,8 +178,8 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
             label: l10n?.navDonate ?? 'Donate',
           ),
           NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            selectedIcon: const Icon(Icons.person),
+            icon: avatar ?? const Icon(Icons.person_outline),
+            selectedIcon: avatar ?? const Icon(Icons.person),
             label: l10n?.navAccount ?? 'Account',
           ),
         ],

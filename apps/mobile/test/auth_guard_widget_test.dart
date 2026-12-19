@@ -36,6 +36,8 @@ class _FakeAuthRepo implements AuthRepository {
   ) => throw UnimplementedError();
   @override
   Future<void> updateProfile({
+    String? avatarId,
+    String? address,
     String? displayName,
     String? cityId,
     String? areaId,
@@ -61,6 +63,7 @@ class _FakeAppRepo implements ApplicationRepository {
   }) async {}
   @override
   Future<String> submitApplication({
+    String? applicationId,
     required String requestedOrgType,
     required Map<String, dynamic> submittedFields,
     required List<String> evidenceIds,
@@ -89,6 +92,61 @@ class _FixedSessionNotifier extends SessionNotifier {
 }
 
 void main() {
+  for (final status in ['ACTIVE', 'SUSPENDED', 'DELETION_PENDING']) {
+    testWidgets('resumes incomplete accounts appropriately for $status', (
+      tester,
+    ) async {
+      final profile = UserProfile.fromMap({
+        'uid': 'new-user',
+        'displayName': 'Already named',
+        'profileCompleted': false,
+        'avatarId': 'tiger',
+        'status': status,
+      });
+      final session = AppSessionContext(
+        profile: profile,
+        memberships: const [],
+        adminAccess: const AdminAccessState(active: false, capabilities: []),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(_FakeAuthRepo()),
+          sessionProvider.overrideWith(() => _FixedSessionNotifier(session)),
+        ],
+      );
+      addTearDown(container.dispose);
+      final router = container.read(routerProvider);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            theme: buildKsTheme(),
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      router.go('/home');
+      await tester.pumpAndSettle();
+      if (status == 'ACTIVE') {
+        expect(find.text('Complete Your Profile'), findsOneWidget);
+        for (final emoji in ['🐼', '🦊', '🐨', '🐯']) {
+          expect(find.text(emoji), findsOneWidget);
+          await tester.tap(find.text(emoji));
+          await tester.pumpAndSettle();
+          expect(find.byIcon(Icons.check), findsOneWidget);
+          expect(
+            tester.getCenter(find.byIcon(Icons.check)).dx,
+            closeTo(tester.getCenter(find.text(emoji)).dx + 20, 1),
+          );
+        }
+      } else {
+        expect(find.text('Complete Your Profile'), findsNothing);
+        expect(find.text('Sign out'), findsOneWidget);
+      }
+    });
+  }
+
   testWidgets('AT-02: non-admin consumer cannot navigate to /admin/review', (
     tester,
   ) async {

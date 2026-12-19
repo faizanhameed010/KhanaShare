@@ -19,6 +19,7 @@ import '../features/orders/domain/order_model.dart';
 import '../features/orders/presentation/cart_screen.dart';
 import '../features/orders/presentation/order_detail_screen.dart';
 import '../features/orders/presentation/seller_orders_screen.dart';
+import '../features/organizations/data/application_repository.dart';
 import '../features/organizations/presentation/my_applications_screen.dart';
 import '../features/organizations/presentation/register_org_screen.dart';
 
@@ -47,6 +48,29 @@ final routerProvider = Provider<GoRouter>((ref) {
         return isAuthRoute ? null : '/welcome';
       }
 
+      final profile = session.profile;
+      if ((loc.startsWith('/listing/') && state.extra is! PublicListing) ||
+          (loc.startsWith('/order/') && state.extra is! OrderModel)) {
+        return '/home';
+      }
+      if (profile != null && profile.status != 'ACTIVE') {
+        return loc == '/account/status' ? null : '/account/status';
+      }
+      if (profile != null && !profile.profileCompleted) {
+        return loc == '/auth/onboarding' ? null : '/auth/onboarding';
+      }
+      if (loc == '/account/status' ||
+          (loc == '/auth/onboarding' && profile != null)) {
+        return '/home';
+      }
+      if (loc.startsWith('/org/') || loc.startsWith('/charity/')) {
+        final id = state.pathParameters['orgId'];
+        final org = session.memberships.where((m) => m.orgId == id).firstOrNull;
+        if (org == null ||
+            (org.orgType == 'CHARITY') != loc.startsWith('/charity/')) {
+          return '/home';
+        }
+      }
       if (loc.startsWith('/admin') && !session.isAdmin) {
         return '/home';
       }
@@ -73,6 +97,18 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/auth/onboarding',
         builder: (_, _) => const OnboardingScreen(),
       ),
+      GoRoute(
+        path: '/account/status',
+        builder: (_, _) => const AccountStatusScreen(),
+      ),
+      GoRoute(
+        path: '/account/phone',
+        builder: (_, _) => const PhoneAuthScreen(changeNumber: true),
+      ),
+      GoRoute(
+        path: '/account/edit',
+        builder: (_, _) => const OnboardingScreen(editing: true),
+      ),
       GoRoute(path: '/home', builder: (_, _) => const ConsumerShell()),
       GoRoute(
         path: '/account/applications',
@@ -80,7 +116,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/account/register-org',
-        builder: (_, _) => const RegisterOrgScreen(),
+        builder: (_, state) =>
+            RegisterOrgScreen(revision: state.extra as OrgApplicationSummary?),
       ),
       GoRoute(
         path: '/admin/review',
@@ -124,12 +161,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(path: '/free-food', builder: (_, _) => const FreeFoodScreen()),
-      GoRoute(path: '/free-food', builder: (_, _) => const FreeFoodScreen()),
-      GoRoute(
-        path: '/charity/:orgId',
-        builder: (_, state) =>
-            CharityDashboardScreen(orgId: state.pathParameters['orgId']!),
-      ),
       GoRoute(
         path: '/charity/:orgId',
         builder: (_, state) =>
@@ -139,7 +170,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/notifications',
         builder: (_, _) => const NotificationsScreen(),
       ),
-      GoRoute(path: '/cart', builder: (_, _) => const CartScreen()),
       GoRoute(path: '/cart', builder: (_, _) => const CartScreen()),
     ],
   );

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -22,6 +23,7 @@ class OrgApplicationSummary {
     required this.areaId,
     required this.status,
     required this.version,
+    this.fields = const {},
     this.userFacingReason,
     this.approvedOrgId,
   });
@@ -34,6 +36,7 @@ class OrgApplicationSummary {
   final String areaId;
   final String status;
   final int version;
+  final Map<String, dynamic> fields;
   final String? userFacingReason;
   final String? approvedOrgId;
 
@@ -45,6 +48,7 @@ class OrgApplicationSummary {
       data['submittedFields'] as Map? ?? const {},
     );
     return OrgApplicationSummary(
+      fields: fields,
       id: doc.id,
       applicantUid: data['applicantUid'] as String? ?? '',
       requestedOrgType: data['requestedOrgType'] as String? ?? '',
@@ -68,6 +72,7 @@ abstract class ApplicationRepository {
     required Uint8List bytes,
   });
   Future<String> submitApplication({
+    String? applicationId,
     required String requestedOrgType,
     required Map<String, dynamic> submittedFields,
     required List<String> evidenceIds,
@@ -144,11 +149,29 @@ class FirebaseApplicationRepository implements ApplicationRepository {
           'requestId': _uuid.v4(),
           'uploadId': uploadId,
         });
-    return fin.data['evidenceId'] as String;
+    final id = fin.data['evidenceId'] as String;
+    if (fin.data['status'] != 'VERIFIED') {
+      final status = await _db
+          .collection('evidence')
+          .doc(id)
+          .snapshots()
+          .map((doc) => doc.data()?['scanStatus'])
+          .firstWhere((value) => value != null && value != 'PENDING')
+          .timeout(const Duration(minutes: 2), onTimeout: () => 'TIMEOUT');
+      if (status != 'VERIFIED') {
+        throw StateError(
+          status == 'TIMEOUT'
+              ? 'Scanning is taking too long. Please try again later.'
+              : 'This document could not be verified.',
+        );
+      }
+    }
+    return id;
   }
 
   @override
   Future<String> submitApplication({
+    String? applicationId,
     required String requestedOrgType,
     required Map<String, dynamic> submittedFields,
     required List<String> evidenceIds,
@@ -157,6 +180,7 @@ class FirebaseApplicationRepository implements ApplicationRepository {
         .httpsCallable('submitApplication')
         .call<Map<String, dynamic>>({
           'requestId': _uuid.v4(),
+          'applicationId': ?applicationId,
           'requestedOrgType': requestedOrgType,
           'submittedFields': submittedFields,
           'evidenceIds': evidenceIds,

@@ -99,6 +99,16 @@ describe("Phase 5 integration — Charity matching, split, capacity & distributi
       });
     }
 
+    const settings = { orgId: "p5-char-a", fields: { maxPerPickup: 100, capacityPerDay: 100 } };
+    await db.collection("memberships").doc("p5-char-a_p5-char-c-user").set({
+      orgId: "p5-char-a", uid: "p5-char-c-user", memberRole: "STAFF", active: true,
+    });
+    await expect(httpsCallable(ineligFn, "updateCharityProfile")({
+      requestId: randomUUID(), ...settings,
+    })).rejects.toThrow(/managers/i);
+    await db.collection("memberships").doc("p5-char-a_p5-char-c-user").delete();
+    await httpsCallable(charAFn, "updateCharityProfile")({ requestId: randomUUID(), ...settings });
+
     // Seed an OPEN 150-portion CHARITY donation directly for Phase 5 test
     const donId = "p5-don-150";
     const in2h = new Date(Date.now() + 2 * 3600_000).toISOString();

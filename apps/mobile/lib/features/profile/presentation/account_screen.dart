@@ -1,14 +1,57 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:uuid/uuid.dart';
 
+import '../../../app/firebase_bootstrap.dart';
 import '../../../app/theme.dart';
+import '../../auth/presentation/provider_buttons.dart';
+import 'profile_avatar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/session_provider.dart';
 import '../../auth/domain/auth_context.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
+
+  Future<void> _delete(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Request account deletion?'),
+        content: const Text(
+          'You will be signed out and account access will stop while your request is pending. This does not cancel reservations. Complete or cancel pickups first.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Keep account'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Request deletion'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await appFunctions.httpsCallable('requestDeletion').call({
+        'requestId': const Uuid().v4(),
+      });
+      if (context.mounted) await ref.read(sessionProvider.notifier).signOut();
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not confirm the request. Refresh your account and retry.',
+            ),
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,19 +94,10 @@ class AccountScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 26,
-                  backgroundColor: KsColors.greenLight,
-                  child: Text(
-                    profile.displayName.isNotEmpty
-                        ? profile.displayName[0].toUpperCase()
-                        : 'K',
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: KsColors.green,
-                    ),
-                  ),
+                InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => context.push('/account/edit'),
+                  child: ProfileAvatar.fromId(profile.avatarId).picture(),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -81,6 +115,11 @@ class AccountScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
+                ),
+                IconButton(
+                  tooltip: 'Edit profile',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => context.push('/account/edit'),
                 ),
               ],
             ),
@@ -105,10 +144,27 @@ class AccountScreen extends ConsumerWidget {
                 ),
                 trailing: Switch(
                   value: locale.languageCode == 'ur',
-                  onChanged: (isUr) {
-                    ref
-                        .read(localeProvider.notifier)
-                        .setLocale(Locale(isUr ? 'ur' : 'en'));
+                  onChanged: (isUr) async {
+                    try {
+                      await ref
+                          .read(authRepositoryProvider)
+                          .updateProfile(locale: isUr ? 'ur' : 'en');
+                      if (context.mounted) {
+                        await ref
+                            .read(sessionProvider.notifier)
+                            .refreshSession();
+                      }
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Could not save your language. Try again.',
+                            ),
+                          ),
+                        );
+                      }
+                    }
                   },
                 ),
               ),
@@ -202,7 +258,19 @@ class AccountScreen extends ConsumerWidget {
             ),
           ),
         ],
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
+        const ProviderButtons(linking: true),
+        ListTile(
+          leading: const Icon(Icons.phone_android),
+          title: const Text('Change verified phone number'),
+          onTap: () => context.push('/account/phone'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.refresh),
+          title: const Text('Refresh dashboard access'),
+          onTap: () => ref.read(sessionProvider.notifier).refreshSession(),
+        ),
+        const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () async {
             await ref.read(sessionProvider.notifier).signOut();
@@ -210,6 +278,13 @@ class AccountScreen extends ConsumerWidget {
           },
           icon: const Icon(Icons.logout),
           label: const Text('Sign Out'),
+        ),
+        TextButton(
+          onPressed: () => _delete(context, ref),
+          child: const Text(
+            'Request account deletion',
+            style: TextStyle(color: KsColors.danger),
+          ),
         ),
       ],
     );

@@ -12,7 +12,8 @@ import '../../../core/validation/pk_phone.dart';
 import '../application/session_provider.dart';
 
 class PhoneAuthScreen extends ConsumerStatefulWidget {
-  const PhoneAuthScreen({super.key});
+  const PhoneAuthScreen({super.key, this.changeNumber = false});
+  final bool changeNumber;
 
   @override
   ConsumerState<PhoneAuthScreen> createState() => _PhoneAuthScreenState();
@@ -26,6 +27,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
   String? _verificationId;
   int? _resendToken;
   int _cooldown = 0;
+  int _attempt = 0;
   Timer? _timer;
   String? _error;
 
@@ -63,6 +65,18 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
     _otpCtrl.text = code;
   }
 
+  Future<void> _changeNumber(PhoneAuthCredential credential) async {
+    final user = ref.read(authRepositoryProvider).currentUser;
+    if (user == null ||
+        user.uid != ref.read(sessionProvider).value?.profile?.uid) {
+      return;
+    }
+    await user.updatePhoneNumber(credential);
+    if (!mounted) return;
+    await ref.read(sessionProvider.notifier).refreshSession();
+    if (mounted) context.go('/home');
+  }
+
   Future<void> _sendOtp() async {
     final normalized = normalizePkMobile(_phoneCtrl.text);
     if (normalized == null) {
@@ -84,42 +98,57 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
       _error = null;
     });
 
-    await ref
-        .read(authRepositoryProvider)
-        .verifyPhoneNumber(
-          phoneE164: normalized,
-          forceResendingToken: _resendToken,
-          onCodeSent: (verId, resendToken) {
-            if (!mounted) return;
-            setState(() {
-              _otpCtrl.clear();
-              _verificationId = verId;
-              _resendToken = resendToken;
-              _busy = false;
-            });
-            _startCooldown();
-            if (AppEnv.isDemo) unawaited(_fillDemoCode(normalized, verId));
-          },
-          onAutoVerified: (cred) async {
-            try {
-              await ref.read(authRepositoryProvider).signInWithCredential(cred);
-              await _finishSignIn();
-            } catch (e) {
-              if (!mounted) return;
+    final attempt = ++_attempt;
+    try {
+      await ref
+          .read(authRepositoryProvider)
+          .verifyPhoneNumber(
+            phoneE164: normalized,
+            forceResendingToken: _resendToken,
+            onCodeSent: (verId, resendToken) {
+              if (!mounted || attempt != _attempt) return;
+              setState(() {
+                _otpCtrl.clear();
+                _verificationId = verId;
+                _resendToken = resendToken;
+                _busy = false;
+              });
+              _startCooldown();
+              if (AppEnv.isDemo) unawaited(_fillDemoCode(normalized, verId));
+            },
+            onAutoVerified: (cred) async {
+              if (!mounted || attempt != _attempt) return;
+              try {
+                if (widget.changeNumber) return await _changeNumber(cred);
+                await ref
+                    .read(authRepositoryProvider)
+                    .signInWithCredential(cred);
+                await _finishSignIn();
+              } catch (e) {
+                if (!mounted || attempt != _attempt) return;
+                setState(() {
+                  _busy = false;
+                  _error = 'Sign-in failed: $e';
+                });
+              }
+            },
+            onFailed: (e) {
+              if (!mounted || attempt != _attempt) return;
               setState(() {
                 _busy = false;
-                _error = 'Sign-in failed: $e';
+                _error = e.message ?? 'Verification failed (${e.code}).';
               });
-            }
-          },
-          onFailed: (e) {
-            if (!mounted) return;
-            setState(() {
-              _busy = false;
-              _error = e.message ?? 'Verification failed (${e.code}).';
-            });
-          },
-        );
+            },
+          );
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error =
+              'Unable to send a code. Check your connection and try again.';
+        });
+      }
+    }
   }
 
   Future<void> _verifyOtp() async {
@@ -133,12 +162,38 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
       _error = null;
     });
     try {
+      if (widget.changeNumber) {
+        return await _changeNumber(
+          PhoneAuthProvider.credential(
+            verificationId: _verificationId!,
+            smsCode: code,
+          ),
+        );
+      }
       await ref
           .read(authRepositoryProvider)
           .signInWithSmsCode(_verificationId!, code);
       await _finishSignIn();
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
+      if (widget.changeNumber && e.code == 'requires-recent-login') {
+        setState(() {
+          _busy = false;
+          _error = 'Sign out and sign back in before changing your number.';
+        });
+        return;
+      }
+      if (!widget.changeNumber && e.code == 'credential-already-in-use') {
+        await ref.read(authRepositoryProvider).signOut();
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _verificationId = null;
+          _resendToken = null;
+          _error = 'That number already has an account. Request a new code, sign in with your phone, then link your provider in Account.';
+        });
+        return;
+      }
       setState(() {
         _busy = false;
         _error = e.code == 'invalid-verification-code'
@@ -155,6 +210,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
   }
 
   Future<void> _finishSignIn() async {
+    if (!mounted) return;
     ref.read(guestModeProvider.notifier).setGuest(false);
     await ref.read(sessionProvider.notifier).refreshSession();
     if (!mounted) return;
@@ -167,7 +223,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
       return;
     }
     final ctx = session.value;
-    if (ctx?.profile?.displayName == 'KhanaShare User') {
+    if (ctx?.profile?.profileCompleted == false) {
       context.go('/auth/onboarding');
     } else {
       context.go('/home');
@@ -177,13 +233,34 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
   @override
   Widget build(BuildContext context) {
     final awaitingOtp = _verificationId != null;
+    final user = ref.watch(authRepositoryProvider).currentUser;
+    final linking = user != null && user.phoneNumber == null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Phone Sign In')),
+      appBar: AppBar(
+        title: Text(
+          widget.changeNumber ? 'Verify new number' : 'Phone Sign In',
+        ),
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(KsSpacing.gutter),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (linking)
+              ListTile(
+                title: const Text(
+                  'Verify a number to finish linking this account.',
+                ),
+                trailing: TextButton(
+                  onPressed: _busy
+                      ? null
+                      : () async {
+                          await ref.read(authRepositoryProvider).signOut();
+                          if (context.mounted) context.go('/welcome');
+                        },
+                  child: const Text('Cancel'),
+                ),
+              ),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -258,6 +335,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
                             onPressed: _busy
                                 ? null
                                 : () => setState(() {
+                                    _attempt++;
                                     _verificationId = null;
                                     _resendToken = null;
                                     _otpCtrl.clear();

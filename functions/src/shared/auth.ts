@@ -28,6 +28,7 @@ export function requireAuth(request: CallableRequest): AuthContext {
 export async function requireActiveUser(
   tx: FirebaseFirestore.Transaction,
   uid: string,
+  options: { allowIncomplete?: boolean } = {},
 ): Promise<FirebaseFirestore.DocumentData> {
   const userSnap = await tx.get(getFirestore().collection("users").doc(uid));
   if (!userSnap.exists) {
@@ -36,6 +37,9 @@ export async function requireActiveUser(
   const data = userSnap.data()!;
   if (data.status !== "ACTIVE") {
     fail("permission-denied", "FORBIDDEN", "Account is suspended or pending deletion.");
+  }
+  if (data.profileCompleted === false && !options.allowIncomplete) {
+    fail("failed-precondition", "NOT_VERIFIED", "Complete your profile before continuing.");
   }
   return data;
 }

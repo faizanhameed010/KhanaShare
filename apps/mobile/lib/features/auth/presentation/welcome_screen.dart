@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/config/app_env.dart';
 import '../../../shared/widgets/status_pill.dart';
+import 'provider_buttons.dart';
 import '../application/session_provider.dart';
 
 class WelcomeScreen extends ConsumerWidget {
@@ -15,7 +16,7 @@ class WelcomeScreen extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     return Scaffold(
       body: SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(KsSpacing.gutter),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -30,7 +31,7 @@ class WelcomeScreen extends ConsumerWidget {
                     icon: Icons.science_outlined,
                   ),
                 ),
-              const Spacer(),
+              const SizedBox(height: 24),
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
@@ -68,7 +69,7 @@ class WelcomeScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Rescue safe surplus food at fair local prices & coordinate dignified wedding and charity food sharing.',
+                      'Find affordable food nearby or share extra meals with your community.',
                       style: textTheme.bodyLarge?.copyWith(
                         color: Colors.white.withValues(alpha: 0.92),
                       ),
@@ -88,13 +89,14 @@ class WelcomeScreen extends ConsumerWidget {
                 title: 'Event & Welfare Distribution',
                 subtitle: 'Direct free claims or verified charity collection.',
               ),
-              const Spacer(),
+              const SizedBox(height: 24),
               FilledButton.icon(
                 onPressed: () => context.push('/auth/phone'),
                 icon: const Icon(Icons.phone_android),
                 label: const Text('Sign in / Register with Phone'),
               ),
               const SizedBox(height: 10),
+              const ProviderButtons(),
               OutlinedButton(
                 onPressed: () {
                   ref.read(sessionProvider.notifier).enterGuestMode();
@@ -104,7 +106,7 @@ class WelcomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Passwordless Firebase SMS OTP · Terms & Privacy Policy apply.',
+                'New here? Verify your phone to create an account. Returning users can also use a linked sign-in method.',
                 style: textTheme.bodySmall,
                 textAlign: TextAlign.center,
               ),

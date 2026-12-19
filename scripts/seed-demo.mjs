@@ -16,7 +16,7 @@ if (!process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_
   process.exit(1);
 }
 const projectId = process.env.FIREBASE_PROJECT_ID || "demo-khanashare";
-if (!projectId.startsWith("demo-") && projectId !== "khanashare-prod") {
+if (!projectId.startsWith("demo-")) {
   console.error(`REFUSED: Project ID "${projectId}" is not allowed for emulator seeding.`);
   process.exit(1);
 }

@@ -65,10 +65,13 @@ class MyApplicationsScreen extends ConsumerWidget {
               ].contains(app.status);
               return Card(
                 child: ListTile(
+                  onTap: app.status == 'NEEDS_CHANGES'
+                      ? () => context.push('/account/register-org', extra: app)
+                      : null,
                   title: Text('${app.displayName} (${app.requestedOrgType})'),
                   subtitle: Text(
                     app.userFacingReason != null
-                        ? 'Status: ${app.status}\nReason: ${app.userFacingReason}'
+                        ? 'Status: ${app.status}${app.status == 'NEEDS_CHANGES' ? ' · Tap to revise' : ''}\nReason: ${app.userFacingReason}'
                         : 'Status: ${app.status}',
                   ),
                   trailing: canWithdraw

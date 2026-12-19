@@ -7,6 +7,9 @@ class UserProfile {
     required this.locale,
     required this.status,
     required this.consentVersion,
+    this.avatarId = 'panda',
+    this.address = '',
+    this.profileCompleted = true,
   });
 
   final String uid;
@@ -16,10 +19,16 @@ class UserProfile {
   final String locale;
   final String status;
   final String consentVersion;
+  final String avatarId;
+  final String address;
+  final bool profileCompleted;
 
   factory UserProfile.fromMap(Map<String, dynamic> map) {
     return UserProfile(
       uid: map['uid'] as String,
+      avatarId: map['avatarId'] as String? ?? 'panda',
+      address: map['address'] as String? ?? '',
+      profileCompleted: map['profileCompleted'] == true,
       displayName: map['displayName'] as String? ?? 'KhanaShare User',
       cityId: map['cityId'] as String? ?? 'islamabad',
       areaId: map['areaId'] as String? ?? 'f10',

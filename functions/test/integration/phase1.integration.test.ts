@@ -71,6 +71,35 @@ describe("Phase 1 integration — Identity & roles (AT-01, AT-02, AT-03)", () =>
     expect((second.profile as Record<string, unknown>).displayName).toBe("Test User");
   });
 
+  it("resumes onboarding, saves all four avatars and isolates private address data", async () => {
+    const { db } = getAdmin();
+    const uid = "it-avatar";
+    const { functions } = await createClientForUser(uid, "+923001230007");
+    const load = httpsCallable(functions, "bootstrapProfile");
+    const update = httpsCallable(functions, "updateProfile");
+    expect((await load({})).data).toMatchObject({ profile: { profileCompleted: false } });
+    await expect(httpsCallable(functions, "prepareUpload")({
+      requestId: randomUUID(), kind: "ORG_LICENSE", mimeType: "image/png", byteSize: 1200,
+    })).rejects.toThrow(/complete your profile/i);
+    await expect(update({ requestId: randomUUID(), avatarId: "unknown" })).rejects.toThrow();
+    await expect(update({ requestId: randomUUID(), areaId: "f10" })).rejects.toThrow();
+    await expect(update({ requestId: randomUUID(), cityId: "islamabad", areaId: "missing" })).rejects.toThrow();
+    const address = "Private apartment 12";
+    for (const avatarId of ["fox", "koala", "tiger", "panda"]) {
+      await update({ requestId: randomUUID(), avatarId, address, displayName: "KhanaShare User",
+        cityId: "islamabad", areaId: "f10", locale: "ur" });
+      expect((await load({})).data).toMatchObject({
+        profile: { profileCompleted: true, avatarId, address, locale: "ur" },
+      });
+    }
+    expect((await db.collection("users").doc(uid).get()).get("address")).toBeUndefined();
+    await update({ requestId: randomUUID(), address: "" });
+    expect((await load({})).data).toMatchObject({ profile: { address: "" } });
+    await httpsCallable(functions, "requestDeletion")({ requestId: randomUUID() });
+    expect((await load({})).data).toMatchObject({ profile: { status: "DELETION_PENDING" } });
+    await expect(update({ requestId: randomUUID(), avatarId: "fox" })).rejects.toThrow();
+  }, 30000);
+
   it("AT-02 & AT-03: denies non-admin review and self-approval; approves org atomically", async () => {
     const { functions: userFn, firestore: userFs } = await createClientForUser(
       "it-applicant",
@@ -81,8 +110,8 @@ describe("Phase 1 integration — Identity & roles (AT-01, AT-02, AT-03)", () =>
       "+923001230099",
       true,
     );
-    await httpsCallable(userFn, "bootstrapProfile")({ displayName: "Applicant" });
-    await httpsCallable(adminFn, "bootstrapProfile")({ displayName: "Admin" });
+    await httpsCallable(userFn, "bootstrapProfile")({ displayName: "Applicant", cityId: "islamabad", areaId: "f10" });
+    await httpsCallable(adminFn, "bootstrapProfile")({ displayName: "Admin", cityId: "islamabad", areaId: "f10" });
 
     // Seed an evidence doc directly via admin SDK for integration test speed
     const { db } = getAdmin();
@@ -133,10 +162,16 @@ describe("Phase 1 integration — Identity & roles (AT-01, AT-02, AT-03)", () =>
         applicationId: appRes.applicationId,
         decision: "APPROVE",
         reason: "Verified in integration test",
+        privateNotes: "Reviewer only",
         expectedVersion: appRes.version,
       })
     ).data as { status: string; approvedOrgId: string };
 
+    const record = db.collection("applications").doc(appRes.applicationId);
+    expect((await record.get()).get("privateNotes")).toBeUndefined();
+    const notes = await record.collection("reviewNotes").get();
+    expect(notes.size).toBe(1);
+    await expect(getDoc(doc(userFs, notes.docs[0]!.ref.path))).rejects.toThrow();
     expect(approveRes.status).toBe("APPROVED");
     const orgSnap = await getDoc(doc(userFs, "organizations", approveRes.approvedOrgId));
     expect(orgSnap.exists()).toBe(true);

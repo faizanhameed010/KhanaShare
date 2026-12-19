@@ -2,15 +2,18 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/config/app_env.dart';
+import '../../../core/config/service_areas.dart';
 import '../../../core/validation/pk_phone.dart';
 import '../data/application_repository.dart';
+import '../data/evidence_image.dart';
 
 class RegisterOrgScreen extends ConsumerStatefulWidget {
-  const RegisterOrgScreen({super.key});
+  const RegisterOrgScreen({super.key, this.revision});
+  final OrgApplicationSummary? revision;
 
   @override
   ConsumerState<RegisterOrgScreen> createState() => _RegisterOrgScreenState();
@@ -27,6 +30,30 @@ class _RegisterOrgScreenState extends ConsumerState<RegisterOrgScreen> {
   final _addressCtrl = TextEditingController();
   final _hoursCtrl = TextEditingController(text: '09:00-22:00 PKT');
   final _descCtrl = TextEditingController();
+  bool _publishAddress = false;
+  final _registrationCtrl = TextEditingController();
+  @override
+  void initState() {
+    super.initState();
+    final app = widget.revision;
+    if (app == null) return;
+    _orgType = app.requestedOrgType;
+    if (serviceAreas[app.cityId]?.any((a) => a.$1 == app.areaId) == true) {
+      _cityId = app.cityId;
+      _areaId = app.areaId;
+    }
+    final fields = app.fields;
+    _legalNameCtrl.text = fields['legalName'] ?? '';
+    _displayNameCtrl.text = app.displayName;
+    _contactPersonCtrl.text = fields['contactPerson'] ?? '';
+    _phoneCtrl.text = fields['businessPhone'] ?? '';
+    _addressCtrl.text = fields['address'] ?? '';
+    _publishAddress = fields['publicConsentAddress'] == true;
+    _registrationCtrl.text = fields['registrationNumber'] ?? '';
+    _hoursCtrl.text = fields['openingHours'] ?? '';
+    _descCtrl.text = fields['description'] ?? '';
+  }
+
   bool _agreed = false;
   bool _busy = false;
   String? _evidenceId;
@@ -43,6 +70,7 @@ class _RegisterOrgScreenState extends ConsumerState<RegisterOrgScreen> {
 
   @override
   void dispose() {
+    _registrationCtrl.dispose();
     _legalNameCtrl.dispose();
     _displayNameCtrl.dispose();
     _contactPersonCtrl.dispose();
@@ -54,14 +82,19 @@ class _RegisterOrgScreenState extends ConsumerState<RegisterOrgScreen> {
   }
 
   Future<void> _pickAndUploadEvidence() async {
-    final picker = ImagePicker();
-    final picked = await picker.pickImage(
-      source: ImageSource.gallery,
-      maxWidth: 1600,
-    );
-    if (picked == null) return;
-    final bytes = await picked.readAsBytes();
-    await _uploadBytes(bytes, 'image/jpeg');
+    try {
+      final picked = await pickEvidenceImage();
+      if (!mounted || picked == null) return;
+      await _uploadBytes(picked.bytes, picked.mimeType);
+    } catch (e) {
+      if (mounted) {
+        setState(
+          () => _error = e is FormatException
+              ? e.message
+              : 'Could not open this image.',
+        );
+      }
+    }
   }
 
   Future<void> _uploadDemoSample() async {
@@ -194,8 +227,11 @@ class _RegisterOrgScreenState extends ConsumerState<RegisterOrgScreen> {
       await ref
           .read(applicationRepositoryProvider)
           .submitApplication(
+            applicationId: widget.revision?.id,
             requestedOrgType: _orgType,
             submittedFields: {
+              if (_registrationCtrl.text.trim().isNotEmpty)
+                'registrationNumber': _registrationCtrl.text.trim(),
               'legalName': _legalNameCtrl.text.trim(),
               'displayName': _displayNameCtrl.text.trim(),
               'contactPerson': _contactPersonCtrl.text.trim(),
@@ -203,7 +239,7 @@ class _RegisterOrgScreenState extends ConsumerState<RegisterOrgScreen> {
               'cityId': _cityId,
               'areaId': _areaId,
               'address': _addressCtrl.text.trim(),
-              'publicConsentAddress': true,
+              'publicConsentAddress': _publishAddress,
               'openingHours': _hoursCtrl.text.trim(),
               'description': _descCtrl.text.trim(),
               'agreedToRules': true,
@@ -230,18 +266,39 @@ class _RegisterOrgScreenState extends ConsumerState<RegisterOrgScreen> {
       body: ListView(
         padding: const EdgeInsets.all(KsSpacing.gutter),
         children: [
+          if (widget.revision != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Update your details and attach fresh evidence. ${widget.revision!.userFacingReason ?? ""}',
+              ),
+            ),
           DropdownButtonFormField<String>(
             initialValue: _orgType,
             decoration: const InputDecoration(labelText: 'Organization Type'),
             items: _orgTypes
                 .map((e) => DropdownMenuItem(value: e.$1, child: Text(e.$2)))
                 .toList(),
-            onChanged: (v) => setState(() => _orgType = v ?? _orgType),
+            onChanged: _busy
+                ? null
+                : (v) => setState(() {
+                    if (v != null && _orgType != v) {
+                      _orgType = v;
+                      _evidenceId = null;
+                    }
+                  }),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _legalNameCtrl,
             decoration: const InputDecoration(labelText: 'Legal Name'),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _registrationCtrl,
+            decoration: const InputDecoration(
+              labelText: 'Registration number (if applicable)',
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -266,6 +323,7 @@ class _RegisterOrgScreenState extends ConsumerState<RegisterOrgScreen> {
             children: [
               Expanded(
                 child: DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: _cityId,
                   decoration: const InputDecoration(labelText: 'City'),
                   items: const [
@@ -290,27 +348,15 @@ class _RegisterOrgScreenState extends ConsumerState<RegisterOrgScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: DropdownButtonFormField<String>(
+                  key: ValueKey(_cityId),
+                  isExpanded: true,
                   initialValue: _areaId,
                   decoration: const InputDecoration(labelText: 'Area'),
-                  items:
-                      (_cityId == 'islamabad'
-                              ? const [
-                                  ('f10', 'F-10'),
-                                  ('f11', 'F-11'),
-                                  ('g9', 'G-9'),
-                                  ('g13', 'G-13'),
-                                ]
-                              : const [
-                                  ('saddar', 'Saddar'),
-                                  ('satellite_town', 'Satellite Town'),
-                                ])
-                          .map(
-                            (a) => DropdownMenuItem(
-                              value: a.$1,
-                              child: Text(a.$2),
-                            ),
-                          )
-                          .toList(),
+                  items: serviceAreas[_cityId]!
+                      .map(
+                        (a) => DropdownMenuItem(value: a.$1, child: Text(a.$2)),
+                      )
+                      .toList(),
                   onChanged: (v) => setState(() => _areaId = v ?? _areaId),
                 ),
               ),
@@ -349,11 +395,23 @@ class _RegisterOrgScreenState extends ConsumerState<RegisterOrgScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              TextButton(
-                onPressed: _busy ? null : _uploadDemoSample,
-                child: const Text('Use Demo Sample'),
-              ),
+              if (AppEnv.isDemo)
+                TextButton(
+                  onPressed: _busy ? null : _uploadDemoSample,
+                  child: const Text('Use Demo Sample'),
+                ),
             ],
+          ),
+          CheckboxListTile(
+            value: _publishAddress,
+            onChanged: _busy
+                ? null
+                : (v) => setState(() => _publishAddress = v ?? false),
+            title: const Text(
+              'Show this street address on the public organization profile',
+            ),
+            controlAffinity: ListTileControlAffinity.leading,
+            contentPadding: EdgeInsets.zero,
           ),
           CheckboxListTile(
             value: _agreed,
@@ -366,6 +424,7 @@ class _RegisterOrgScreenState extends ConsumerState<RegisterOrgScreen> {
             controlAffinity: ListTileControlAffinity.leading,
             contentPadding: EdgeInsets.zero,
           ),
+          if (_busy) const LinearProgressIndicator(),
           if (_error != null) ...[
             const SizedBox(height: 8),
             Text(_error!, style: const TextStyle(color: KsColors.danger)),
@@ -373,7 +432,11 @@ class _RegisterOrgScreenState extends ConsumerState<RegisterOrgScreen> {
           const SizedBox(height: 16),
           FilledButton(
             onPressed: _busy ? null : _submit,
-            child: const Text('Submit Application'),
+            child: Text(
+              widget.revision == null
+                  ? 'Submit Application'
+                  : 'Resubmit application',
+            ),
           ),
         ],
       ),

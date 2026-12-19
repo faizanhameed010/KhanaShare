@@ -26,6 +26,7 @@ FirebaseFunctions get appFunctions =>
 
 /// Initializes Firebase for the selected environment.
 Future<void> bootstrapFirebase() async {
+  AppEnv.validate();
   if (AppEnv.isDemo) {
     // Native startup may already have registered a production default app.
     await Firebase.initializeApp(
@@ -33,6 +34,18 @@ Future<void> bootstrapFirebase() async {
       options: _demoOptions(),
     );
     await _connectEmulators();
+  } else if (AppEnv.current == AppEnv.staging) {
+    // Use the staging native plist / google-services.json supplied by the build.
+    const expected = String.fromEnvironment('STAGING_PROJECT_ID');
+    if (expected.isEmpty ||
+        expected == DefaultFirebaseOptions.currentPlatform.projectId) {
+      throw StateError('Staging requires a distinct STAGING_PROJECT_ID.');
+    }
+    final app = await Firebase.initializeApp();
+    if (app.options.projectId != expected) {
+      throw StateError('Staging configuration mismatch.');
+    }
+    await FirebaseAppCheck.instance.activate();
   } else {
     final options = DefaultFirebaseOptions.currentPlatform;
     final app = await Firebase.initializeApp(options: options);

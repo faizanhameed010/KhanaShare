@@ -192,6 +192,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /applications/{appId}/reviewNotes/{noteId} {
+      allow read: if isActiveUser() && isAdmin();
+      allow write: if false;
+    }
+
     match /applications/{appId} {
       allow read: if isActiveUser()
         && (resource.data.applicantUid == request.auth.uid || isAdmin());

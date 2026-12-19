@@ -79,7 +79,7 @@ export async function generateCharityOffersForDonation(
       orgActive: orgSnap.exists && orgSnap.data()?.status === "ACTIVE",
       serviceAreaIds: (p.serviceAreaIds as string[] | undefined) ?? [],
       foodCapabilities: (p.foodCapabilities as string[] | undefined) ?? [],
-      handlesChilled: p.handlesChilled !== false,
+      handlesChilled: p.handlesChilled === true,
       remainingCapacity: Math.max(0, limit - used),
     });
   }

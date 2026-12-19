@@ -267,7 +267,7 @@ export const submitDonation = onCall(
         if (!ev.exists || ev.data()?.ownerUid !== auth.uid) {
           fail("permission-denied", "FORBIDDEN", "Invalid or unauthorized evidence reference.");
         }
-        if (ev.get("scanStatus") !== "VERIFIED") {
+        if (ev.get("kind") !== "EVENT_PROOF" || ev.get("scanStatus") !== "VERIFIED") {
           fail("failed-precondition", "NOT_VERIFIED", "Evidence must pass scanning before submission.");
         }
       }

@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/config/app_env.dart';
+import '../../organizations/data/evidence_image.dart';
 import '../../auth/application/session_provider.dart';
 import '../../organizations/data/application_repository.dart';
 import '../data/donations_repository.dart';
@@ -20,11 +22,22 @@ class DonateScreen extends ConsumerWidget {
   const DonateScreen({super.key});
 
   Future<void> _openCreateDialog(BuildContext context, WidgetRef ref) async {
-    final titleCtrl = TextEditingController(text: 'Wedding Surplus Meal Boxes');
-    final portionsCtrl = TextEditingController(text: '30');
-    final venueCtrl = TextEditingController(text: 'Hall Sector F-10 (Demo)');
-    final pointCtrl = TextEditingController(text: 'Service Gate A, F-10');
+    final titleCtrl = TextEditingController(
+      text: AppEnv.isDemo ? 'Wedding Surplus Meal Boxes' : '',
+    );
+    final portionsCtrl = TextEditingController(text: AppEnv.isDemo ? '30' : '');
+    final venueCtrl = TextEditingController(
+      text: AppEnv.isDemo ? 'Hall Sector F-10 (Demo)' : '',
+    );
+    final pointCtrl = TextEditingController(
+      text: AppEnv.isDemo ? 'Service Gate A, F-10' : '',
+    );
+    final profile = ref.read(sessionProvider).value!.profile!;
     String mode = 'DIRECT';
+    String storage = 'AMBIENT_HOT';
+    String declaration = AppEnv.isDemo ? 'Hot insulated containers' : '';
+    int? minutes = AppEnv.isDemo ? 300 : null;
+    bool confirmed = false;
 
     final ok = await showDialog<bool>(
       context: context,
@@ -77,6 +90,51 @@ class DonateScreen extends ConsumerWidget {
                     labelText: 'Designated Collection Point',
                   ),
                 ),
+                const SizedBox(height: 12),
+                Text('Collection area • ${profile.cityId} / ${profile.areaId}'),
+                DropdownButtonFormField<String>(
+                  initialValue: storage,
+                  decoration: const InputDecoration(labelText: 'Storage'),
+                  items: [
+                    for (final type in [
+                      'AMBIENT_HOT',
+                      'AMBIENT',
+                      'FROZEN',
+                      'CHILLED',
+                    ])
+                      DropdownMenuItem(
+                        value: type,
+                        child: Text(type.replaceAll('_', ' ')),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => storage = v ?? storage),
+                ),
+                TextFormField(
+                  initialValue: declaration,
+                  onChanged: (v) => setState(() => declaration = v.trim()),
+                  decoration: const InputDecoration(
+                    labelText: 'How is the food stored?',
+                  ),
+                ),
+                TextFormField(
+                  initialValue: minutes?.toString(),
+                  keyboardType: TextInputType.number,
+                  onChanged: (v) => setState(() => minutes = int.tryParse(v)),
+                  decoration: const InputDecoration(
+                    labelText: 'Minutes until collection ends',
+                    helperText:
+                        'Pickup starts in 60 minutes. Enter a later cutoff.',
+                    helperMaxLines: 2,
+                  ),
+                ),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: confirmed,
+                  onChanged: (v) => setState(() => confirmed = v == true),
+                  title: const Text(
+                    'I confirm this unserved food is safely packed and the collection cutoff is accurate.',
+                  ),
+                ),
               ],
             ),
           ),
@@ -86,128 +144,154 @@ class DonateScreen extends ConsumerWidget {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Submit'),
+              onPressed:
+                  confirmed && declaration.length >= 3 && (minutes ?? 0) > 60
+                  ? () => Navigator.pop(ctx, true)
+                  : null,
+              child: Text(AppEnv.isDemo ? 'Submit' : 'Attach event proof'),
             ),
           ],
         ),
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !context.mounted) return;
+    final portions = int.tryParse(portionsCtrl.text.trim());
+    if (portions == null ||
+        portions < 1 ||
+        portions > 2000 ||
+        titleCtrl.text.trim().length < 3 ||
+        venueCtrl.text.trim().length < 5 ||
+        pointCtrl.text.trim().length < 3) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Enter a title, venue, collection point and 1–2000 portions.',
+          ),
+        ),
+      );
+      return;
+    }
 
     try {
-      // Upload minimal demo event proof PNG
-      final pngBytes = Uint8List.fromList([
-        137,
-        80,
-        78,
-        71,
-        13,
-        10,
-        26,
-        10,
-        0,
-        0,
-        0,
-        13,
-        73,
-        72,
-        68,
-        82,
-        0,
-        0,
-        0,
-        1,
-        0,
-        0,
-        0,
-        1,
-        8,
-        6,
-        0,
-        0,
-        0,
-        31,
-        21,
-        196,
-        137,
-        0,
-        0,
-        0,
-        10,
-        73,
-        68,
-        65,
-        84,
-        120,
-        156,
-        99,
-        0,
-        1,
-        0,
-        0,
-        5,
-        0,
-        1,
-        13,
-        10,
-        45,
-        180,
-        0,
-        0,
-        0,
-        0,
-        73,
-        69,
-        78,
-        68,
-        174,
-        66,
-        96,
-        130,
-      ]);
+      final now = DateTime.now().toUtc();
+      final image = AppEnv.isDemo ? null : await pickEvidenceImage();
+      if (!context.mounted || (!AppEnv.isDemo && image == null)) return;
+      final bytes =
+          image?.bytes ??
+          Uint8List.fromList([
+            137,
+            80,
+            78,
+            71,
+            13,
+            10,
+            26,
+            10,
+            0,
+            0,
+            0,
+            13,
+            73,
+            72,
+            68,
+            82,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            8,
+            6,
+            0,
+            0,
+            0,
+            31,
+            21,
+            196,
+            137,
+            0,
+            0,
+            0,
+            10,
+            73,
+            68,
+            65,
+            84,
+            120,
+            156,
+            99,
+            0,
+            1,
+            0,
+            0,
+            5,
+            0,
+            1,
+            13,
+            10,
+            45,
+            180,
+            0,
+            0,
+            0,
+            0,
+            73,
+            69,
+            78,
+            68,
+            174,
+            66,
+            96,
+            130,
+          ]);
       final evId = await ref
           .read(applicationRepositoryProvider)
           .uploadEvidence(
             kind: 'EVENT_PROOF',
-            mimeType: 'image/png',
-            bytes: pngBytes,
+            mimeType: image?.mimeType ?? 'image/png',
+            bytes: bytes,
           );
-      final now = DateTime.now().toUtc();
+      if (!context.mounted ||
+          ref.read(sessionProvider).value?.profile?.uid != profile.uid) {
+        return;
+      }
       await ref
           .read(donationsRepositoryProvider)
           .createAndSubmitDonation(
             mode: mode,
             eventFields: {
               'eventType': 'WEDDING',
-              'eventAt': now.add(const Duration(hours: 2)).toIso8601String(),
-              'cityId': 'islamabad',
-              'areaId': 'f10',
+              'eventAt': now.add(const Duration(hours: 1)).toIso8601String(),
+              'cityId': profile.cityId,
+              'areaId': profile.areaId,
               'privateVenue': venueCtrl.text.trim(),
               'designatedCollectionPoint': pointCtrl.text.trim(),
-              'contactName': 'Host',
+              'contactName': profile.displayName,
               'crowdPlan': 'Organized token queue',
             },
             donationFields: {
               'title': titleCtrl.text.trim(),
               'foodType': 'PREPARED',
               'description': 'Unserved event food packed safely',
-              'estimatedPortions': int.tryParse(portionsCtrl.text.trim()) ?? 20,
+              'estimatedPortions': portions,
               'maxPerClaim': 4,
               'pickupStartAt': now
                   .add(const Duration(hours: 1))
                   .toIso8601String(),
               'pickupEndAt': now
-                  .add(const Duration(hours: 5))
+                  .add(Duration(minutes: minutes!))
                   .toIso8601String(),
               'safeHandoverAt': now
-                  .add(const Duration(hours: 5))
+                  .add(Duration(minutes: minutes!))
                   .toIso8601String(),
-              'storageType': 'AMBIENT_HOT',
-              'storageDeclaration': 'Hot insulated containers',
+              'storageType': storage,
+              'storageDeclaration': declaration,
               'allergenStatus': 'UNKNOWN',
               'allergenList': <String>[],
-              'edibleSafeDeclaration': true,
+              'edibleSafeDeclaration': confirmed,
             },
             evidenceIds: [evId],
           );

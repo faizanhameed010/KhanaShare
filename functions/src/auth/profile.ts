@@ -4,24 +4,30 @@ import { onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
 import { appendAuditLog } from "../shared/audit";
 import { requireActiveUser, requireAuth, shouldEnforceAppCheck } from "../shared/auth";
+import { normalizePkPhone } from "../shared/phone";
 import { fail } from "../shared/errors";
 import { runIdempotent } from "../shared/idempotency";
 import { LOCALES, SCHEMA_VERSION, serverNowIso } from "../shared/types";
 
+const locationId = z.string().trim().regex(/^[a-zA-Z0-9_-]{2,40}$/);
+const avatarId = z.enum(["panda", "fox", "koala", "tiger"]);
+
 const BootstrapSchema = z.object({
   requestId: z.string().uuid().optional(),
   displayName: z.string().trim().min(2).max(80).optional(),
-  cityId: z.string().trim().min(2).max(40).optional(),
-  areaId: z.string().trim().min(2).max(40).optional(),
+  cityId: locationId.optional(),
+  areaId: locationId.optional(),
   locale: z.enum(LOCALES).optional(),
   consentVersion: z.string().trim().min(1).max(32).optional(),
 });
 
 const UpdateProfileSchema = z.object({
+  avatarId: avatarId.optional(),
+  address: z.string().trim().max(200).optional(),
   requestId: z.string().uuid(),
   displayName: z.string().trim().min(2).max(80).optional(),
-  cityId: z.string().trim().min(2).max(40).optional(),
-  areaId: z.string().trim().min(2).max(40).optional(),
+  cityId: locationId.optional(),
+  areaId: locationId.optional(),
   locale: z.enum(LOCALES).optional(),
   consentVersion: z.string().trim().min(1).max(32).optional(),
 });
@@ -44,18 +50,26 @@ export const bootstrapProfile = onCall(
     if (!authUser.phoneNumber) {
       fail("failed-precondition", "NOT_VERIFIED", "Verified phone number is required.");
     }
-    const verifiedPhone = authUser.phoneNumber;
+    const verifiedPhone = normalizePkPhone(authUser.phoneNumber);
 
     const db = getFirestore();
     const userRef = db.collection("users").doc(auth.uid);
     const privateRef = db.collection("privateUsers").doc(auth.uid);
 
-    const profileData = await db.runTransaction(async (tx) => {
+    const profileData: FirebaseFirestore.DocumentData = await db.runTransaction(async (tx) => {
       const userSnap = await tx.get(userRef);
       const now = Timestamp.now();
 
       if (!userSnap.exists) {
+        if (input.cityId || input.areaId) {
+          if (!input.cityId || !input.areaId ||
+              !(await tx.get(db.collection("cities").doc(input.cityId).collection("areas").doc(input.areaId))).get("enabled")) {
+            fail("invalid-argument", "INVALID_INPUT", "Choose an enabled city and area.");
+          }
+        }
         const created = {
+          avatarId: "panda",
+          profileCompleted: Boolean(input.displayName && input.cityId && input.areaId),
           displayName: input.displayName ?? "KhanaShare User",
           cityId: input.cityId ?? "islamabad",
           areaId: input.areaId ?? "f10",
@@ -81,16 +95,22 @@ export const bootstrapProfile = onCall(
       }
 
       const existing = userSnap.data()!;
-      // Keep private phone synced with Auth canonical source
+      const privateData = (await tx.get(privateRef)).data();
+      // Migrate old accounts once. Future routing uses the explicit flag.
+      const profileCompleted = existing.profileCompleted ??
+        Boolean(existing.displayName && existing.displayName !== "KhanaShare User");
+      if (existing.profileCompleted === undefined) tx.update(userRef, { profileCompleted });
       tx.set(
         privateRef,
         {
           verifiedPhoneE164: verifiedPhone,
+          ...(privateData?.verifiedPhoneE164 !== verifiedPhone
+            ? { privateContact: verifiedPhone, phoneVerifiedAt: now } : {}),
           updatedAt: now,
         },
         { merge: true },
       );
-      return existing;
+      return { ...existing, profileCompleted, address: privateData?.address ?? "" } as FirebaseFirestore.DocumentData;
     });
 
     const membershipsSnap = await db
@@ -151,6 +171,9 @@ export const bootstrapProfile = onCall(
       profile: {
         uid: auth.uid,
         displayName: profileData.displayName,
+        avatarId: profileData.avatarId ?? "panda",
+        profileCompleted: profileData.profileCompleted,
+        address: profileData.address ?? "",
         cityId: profileData.cityId,
         areaId: profileData.areaId,
         locale: profileData.locale,
@@ -175,8 +198,11 @@ export const updateProfile = onCall(
     const db = getFirestore();
 
     return runIdempotent(auth.uid, "updateProfile", input.requestId, input, async (tx) => {
-      const current = await requireActiveUser(tx, auth.uid);
+      const current = await requireActiveUser(tx, auth.uid, { allowIncomplete: true });
 
+      if (Boolean(input.cityId) !== Boolean(input.areaId)) {
+        fail("invalid-argument", "INVALID_INPUT", "Select both city and area.");
+      }
       if (input.cityId && input.areaId) {
         const areaSnap = await tx.get(
           db.collection("cities").doc(input.cityId).collection("areas").doc(input.areaId),
@@ -192,6 +218,11 @@ export const updateProfile = onCall(
         version: nextVersion,
         updatedAt: now,
       };
+      if (input.displayName && input.cityId && input.areaId) updates.profileCompleted = true;
+      if (input.avatarId !== undefined) updates.avatarId = input.avatarId;
+      if (input.address !== undefined) {
+        tx.set(db.collection("privateUsers").doc(auth.uid), { address: input.address, updatedAt: now }, { merge: true });
+      }
       if (input.displayName !== undefined) updates.displayName = input.displayName;
       if (input.cityId !== undefined) updates.cityId = input.cityId;
       if (input.areaId !== undefined) updates.areaId = input.areaId;
@@ -225,7 +256,7 @@ export const requestDeletion = onCall(
     const db = getFirestore();
 
     return runIdempotent(auth.uid, "requestDeletion", input.requestId, input, async (tx) => {
-      const current = await requireActiveUser(tx, auth.uid);
+      const current = await requireActiveUser(tx, auth.uid, { allowIncomplete: true });
       const now = Timestamp.now();
       const nextVersion = ((current.version as number) ?? 1) + 1;
 

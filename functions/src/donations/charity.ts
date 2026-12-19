@@ -74,6 +74,7 @@ async function requireCharityMember(
   tx: FirebaseFirestore.Transaction,
   orgId: string,
   uid: string,
+  manage = false,
 ) {
   const db = getFirestore();
   const [orgSnap, memSnap] = await Promise.all([
@@ -85,6 +86,10 @@ async function requireCharityMember(
   }
   if (!memSnap.exists || memSnap.data()?.active !== true) {
     fail("permission-denied", "FORBIDDEN", "Caller is not an active member of this charity.");
+  }
+  const member = memSnap.data()!;
+  if (manage && member.memberRole !== "OWNER" && !member.permissions?.includes("MANAGE_ORG")) {
+    fail("permission-denied", "FORBIDDEN", "Only charity managers can change collection settings.");
   }
   return orgSnap.data()!;
 }
@@ -102,7 +107,7 @@ export const updateCharityProfile = onCall(
 
     return runIdempotent(auth.uid, "updateCharityProfile", input.requestId, input, async (tx) => {
       await requireActiveUser(tx, auth.uid);
-      await requireCharityMember(tx, input.orgId, auth.uid);
+      await requireCharityMember(tx, input.orgId, auth.uid, true);
 
       const now = Timestamp.now();
       const dayKey = karachiDayKey(now);
@@ -193,6 +198,12 @@ export const acceptDonation = onCall(
         fail("failed-precondition", "FORBIDDEN", "Charity profile is not enabled.");
       }
       const prof = profSnap.data()!;
+      if (input.qty > (prof.maxPerPickup ?? 1000)) {
+        fail("failed-precondition", "STOCK_UNAVAILABLE", "Pickup exceeds the charity's per-trip capacity.");
+      }
+      if (["CHILLED", "FROZEN"].includes(d.storageType) && prof.handlesChilled !== true) {
+        fail("failed-precondition", "UNSAFE", "Cold storage capability is required.");
+      }
       const areas = (prof.serviceAreaIds as string[] | undefined) ?? [];
       const caps = (prof.foodCapabilities as string[] | undefined) ?? [];
       if (!areas.includes(d.areaId as string) || !caps.includes(d.foodType as string)) {

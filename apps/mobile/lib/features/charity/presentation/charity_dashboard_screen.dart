@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../auth/application/session_provider.dart';
 import '../data/charity_repository.dart';
+import 'collection_settings.dart';
 
 final charityOffersProvider = StreamProvider.family
     .autoDispose<List<Map<String, dynamic>>, String>(
@@ -159,6 +161,24 @@ class CharityDashboardScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Charity Operations'),
+          actions: [
+            if (ref
+                    .watch(sessionProvider)
+                    .value
+                    ?.memberships
+                    .any(
+                      (m) =>
+                          m.orgId == orgId &&
+                          (m.memberRole == 'OWNER' ||
+                              m.permissions.contains('MANAGE_ORG')),
+                    ) ??
+                false)
+              IconButton(
+                tooltip: 'Collection settings',
+                icon: const Icon(Icons.tune),
+                onPressed: () => showCollectionSettings(context, orgId),
+              ),
+          ],
           bottom: const TabBar(
             tabs: [
               Tab(text: 'Available Offers'),
