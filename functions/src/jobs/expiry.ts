@@ -1,7 +1,7 @@
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { onCall } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
-import { isEmulator, requireActiveUser, requireAdmin, requireAuth } from "../shared/auth";
+import { requireActiveUser, requireAdmin, requireAuth, shouldEnforceAppCheck } from "../shared/auth";
 import { serverNowIso } from "../shared/types";
 
 /**
@@ -86,7 +86,7 @@ export const scheduledExpirySweep = onSchedule("every 5 minutes", async () => {
 });
 
 export const runExpirySweepNow = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const db = getFirestore();

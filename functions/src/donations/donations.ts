@@ -3,7 +3,7 @@ import { onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
 import { enqueueInAppNotification } from "../orders/orders";
 import { appendAuditLog } from "../shared/audit";
-import { isEmulator, requireActiveUser, requireAdmin, requireAuth } from "../shared/auth";
+import { requireActiveUser, requireAdmin, requireAuth, shouldEnforceAppCheck } from "../shared/auth";
 import { fail } from "../shared/errors";
 import { runIdempotent } from "../shared/idempotency";
 import { SCHEMA_VERSION, serverNowIso } from "../shared/types";
@@ -102,7 +102,7 @@ export function buildPublicDonationDoc(
 }
 
 export const createDonation = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = CreateDonationSchema.safeParse(request.data);
@@ -230,7 +230,7 @@ export const createDonation = onCall(
 );
 
 export const submitDonation = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = SubmitDonationSchema.safeParse(request.data);
@@ -301,7 +301,7 @@ export const submitDonation = onCall(
 );
 
 export const reviewDonation = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = ReviewDonationSchema.safeParse(request.data);
@@ -387,7 +387,7 @@ export const reviewDonation = onCall(
 );
 
 export const confirmActualFood = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = ConfirmActualFoodSchema.safeParse(request.data);
@@ -441,7 +441,7 @@ export const confirmActualFood = onCall(
 );
 
 export const openDonation = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = DonationVersionActionSchema.safeParse(request.data);
@@ -508,7 +508,7 @@ export const openDonation = onCall(
 );
 
 export const cancelDonation = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = DonationVersionActionSchema.safeParse(request.data);

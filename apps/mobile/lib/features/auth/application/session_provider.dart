@@ -47,17 +47,17 @@ final sessionProvider =
 class SessionNotifier extends AsyncNotifier<AppSessionContext?> {
   @override
   Future<AppSessionContext?> build() async {
+    if (ref.watch(guestModeProvider)) {
+      return const AppSessionContext(
+        profile: null,
+        memberships: [],
+        adminAccess: AdminAccessState(active: false, capabilities: []),
+        isGuest: true,
+      );
+    }
     final repo = ref.watch(authRepositoryProvider);
     final user = repo.currentUser;
     if (user == null) {
-      if (ref.watch(guestModeProvider)) {
-        return const AppSessionContext(
-          profile: null,
-          memberships: [],
-          adminAccess: AdminAccessState(active: false, capabilities: []),
-          isGuest: true,
-        );
-      }
       return null;
     }
     return repo.bootstrapProfile();

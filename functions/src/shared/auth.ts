@@ -80,3 +80,7 @@ export async function requireAdmin(
 export function isEmulator(): boolean {
   return process.env.FUNCTIONS_EMULATOR === "true";
 }
+
+export function shouldEnforceAppCheck(): boolean {
+  return !isEmulator() && process.env.ENFORCE_APP_CHECK === "true";
+}

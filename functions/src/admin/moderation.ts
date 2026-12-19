@@ -3,7 +3,7 @@ import { onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
 import { enqueueInAppNotification } from "../orders/orders";
 import { appendAuditLog } from "../shared/audit";
-import { isEmulator, requireActiveUser, requireAdmin, requireAuth } from "../shared/auth";
+import { requireActiveUser, requireAdmin, requireAuth, shouldEnforceAppCheck } from "../shared/auth";
 import { fail } from "../shared/errors";
 import { runIdempotent } from "../shared/idempotency";
 import { SCHEMA_VERSION, serverNowIso } from "../shared/types";
@@ -47,7 +47,7 @@ const SubmitReviewSchema = z.object({
 });
 
 export const adminModerate = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = AdminModerateSchema.safeParse(request.data);
@@ -251,7 +251,7 @@ export const adminModerate = onCall(
 );
 
 export const submitReport = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = SubmitReportSchema.safeParse(request.data);
@@ -304,7 +304,7 @@ export const submitReport = onCall(
 );
 
 export const resolveReport = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = ResolveReportSchema.safeParse(request.data);
@@ -365,7 +365,7 @@ export const resolveReport = onCall(
 );
 
 export const submitReview = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = SubmitReviewSchema.safeParse(request.data);

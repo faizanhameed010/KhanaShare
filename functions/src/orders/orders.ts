@@ -2,7 +2,7 @@ import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
 import { appendAuditLog } from "../shared/audit";
-import { isEmulator, requireActiveUser, requireAdmin, requireAuth } from "../shared/auth";
+import { requireActiveUser, requireAdmin, requireAuth, shouldEnforceAppCheck } from "../shared/auth";
 import { fail } from "../shared/errors";
 import { runIdempotent } from "../shared/idempotency";
 import { SCHEMA_VERSION, serverNowIso } from "../shared/types";
@@ -64,7 +64,7 @@ export function enqueueInAppNotification(
 }
 
 export const reserveOrder = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = ReserveOrderSchema.safeParse(request.data);
@@ -224,7 +224,7 @@ export const reserveOrder = onCall(
 );
 
 export const markReady = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = OrderActionSchema.safeParse(request.data);
@@ -281,7 +281,7 @@ export const markReady = onCall(
 );
 
 export const cancelOrder = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = CancelOrderSchema.safeParse(request.data);

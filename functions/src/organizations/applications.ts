@@ -4,7 +4,7 @@ import { getStorage } from "firebase-admin/storage";
 import { onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
 import { appendAuditLog } from "../shared/audit";
-import { isEmulator, requireActiveUser, requireAdmin, requireAuth } from "../shared/auth";
+import { requireActiveUser, requireAdmin, requireAuth, shouldEnforceAppCheck } from "../shared/auth";
 import { fail } from "../shared/errors";
 import { runIdempotent } from "../shared/idempotency";
 import { normalizePkPhone } from "../shared/phone";
@@ -83,7 +83,7 @@ function extForMime(mime: (typeof ALLOWED_MIME_TYPES)[number]): string {
 }
 
 export const prepareUpload = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = PrepareUploadSchema.safeParse(request.data);
@@ -134,7 +134,7 @@ export const prepareUpload = onCall(
 );
 
 export const finalizeEvidence = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = FinalizeEvidenceSchema.safeParse(request.data);
@@ -212,7 +212,7 @@ export const finalizeEvidence = onCall(
 );
 
 export const submitApplication = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = SubmitApplicationSchema.safeParse(request.data);
@@ -330,7 +330,7 @@ export const submitApplication = onCall(
 );
 
 export const withdrawApplication = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = WithdrawApplicationSchema.safeParse(request.data);
@@ -402,7 +402,7 @@ function defaultCategoriesForOrgType(orgType: (typeof ORG_TYPES)[number]): strin
 }
 
 export const reviewApplication = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = ReviewApplicationSchema.safeParse(request.data);

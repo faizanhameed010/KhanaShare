@@ -2,7 +2,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
-import { isEmulator, requireActiveUser, requireAuth } from "../shared/auth";
+import { isEmulator, requireActiveUser, requireAuth, shouldEnforceAppCheck } from "../shared/auth";
 import { fail } from "../shared/errors";
 import { runIdempotent } from "../shared/idempotency";
 import { SCHEMA_VERSION, serverNowIso } from "../shared/types";
@@ -50,7 +50,7 @@ export function karachiDayKey(ts: Timestamp): string {
 }
 
 export const issuePickupToken = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = IssueTokenSchema.safeParse(request.data);
@@ -123,7 +123,7 @@ export const issuePickupToken = onCall(
 );
 
 export const confirmPickup = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = ConfirmPickupSchema.safeParse(request.data);

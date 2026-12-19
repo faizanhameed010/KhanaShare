@@ -2,7 +2,7 @@ import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
 import { appendAuditLog } from "../shared/audit";
-import { isEmulator, requireActiveUser, requireAuth } from "../shared/auth";
+import { requireActiveUser, requireAuth, shouldEnforceAppCheck } from "../shared/auth";
 import { fail } from "../shared/errors";
 import { runIdempotent } from "../shared/idempotency";
 import { SCHEMA_VERSION, serverNowIso } from "../shared/types";
@@ -141,7 +141,7 @@ function buildPublicProjection(
 }
 
 export const createListing = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = CreateListingSchema.safeParse(request.data);
@@ -224,7 +224,7 @@ export const createListing = onCall(
 );
 
 export const publishListing = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = ListingStateActionSchema.safeParse(request.data);
@@ -284,7 +284,7 @@ export const publishListing = onCall(
 );
 
 export const updateListing = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = UpdateListingSchema.safeParse(request.data);
@@ -349,7 +349,7 @@ export const updateListing = onCall(
 );
 
 export const pauseListing = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = ListingStateActionSchema.safeParse(request.data);
@@ -388,7 +388,7 @@ export const pauseListing = onCall(
 );
 
 export const resumeListing = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = ListingStateActionSchema.safeParse(request.data);
@@ -443,7 +443,7 @@ export const resumeListing = onCall(
 );
 
 export const adjustStock = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = AdjustStockSchema.safeParse(request.data);

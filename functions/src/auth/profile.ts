@@ -3,7 +3,7 @@ import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
 import { appendAuditLog } from "../shared/audit";
-import { isEmulator, requireActiveUser, requireAuth } from "../shared/auth";
+import { requireActiveUser, requireAuth, shouldEnforceAppCheck } from "../shared/auth";
 import { fail } from "../shared/errors";
 import { runIdempotent } from "../shared/idempotency";
 import { LOCALES, SCHEMA_VERSION, serverNowIso } from "../shared/types";
@@ -32,7 +32,7 @@ const RequestDeletionSchema = z.object({
 });
 
 export const bootstrapProfile = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = BootstrapSchema.safeParse(request.data ?? {});
@@ -164,7 +164,7 @@ export const bootstrapProfile = onCall(
 );
 
 export const updateProfile = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = UpdateProfileSchema.safeParse(request.data);
@@ -214,7 +214,7 @@ export const updateProfile = onCall(
 );
 
 export const requestDeletion = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = RequestDeletionSchema.safeParse(request.data);

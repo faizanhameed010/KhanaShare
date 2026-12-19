@@ -4,7 +4,7 @@ import { z } from "zod";
 import { enqueueInAppNotification } from "../orders/orders";
 import { karachiDayKey } from "../orders/pickup";
 import { appendAuditLog } from "../shared/audit";
-import { isEmulator, requireActiveUser, requireAuth } from "../shared/auth";
+import { requireActiveUser, requireAuth, shouldEnforceAppCheck } from "../shared/auth";
 import { fail } from "../shared/errors";
 import { runIdempotent } from "../shared/idempotency";
 import { SCHEMA_VERSION, serverNowIso } from "../shared/types";
@@ -88,7 +88,7 @@ async function requireCharityMember(
 }
 
 export const updateCharityProfile = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = UpdateCharityProfileSchema.safeParse(request.data);
@@ -140,7 +140,7 @@ export const updateCharityProfile = onCall(
 );
 
 export const acceptDonation = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = AcceptDonationSchema.safeParse(request.data);
@@ -286,7 +286,7 @@ export const acceptDonation = onCall(
 );
 
 export const scheduleCollection = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = ScheduleCollectionSchema.safeParse(request.data);
@@ -332,7 +332,7 @@ export const scheduleCollection = onCall(
 );
 
 export const cancelAllocation = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = CancelAllocationSchema.safeParse(request.data);
@@ -429,7 +429,7 @@ export const cancelAllocation = onCall(
 );
 
 export const confirmCharityPickup = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = ConfirmCharityPickupSchema.safeParse(request.data);
@@ -510,7 +510,7 @@ export const confirmCharityPickup = onCall(
 );
 
 export const recordDistribution = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = RecordDistributionSchema.safeParse(request.data);
@@ -599,7 +599,7 @@ export const recordDistribution = onCall(
 );
 
 export const getPrivateHandoverDetails = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = PrivateHandoverSchema.safeParse(request.data);

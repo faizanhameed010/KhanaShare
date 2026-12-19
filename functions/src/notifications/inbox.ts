@@ -1,7 +1,7 @@
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
-import { isEmulator, requireActiveUser, requireAuth } from "../shared/auth";
+import { requireActiveUser, requireAuth, shouldEnforceAppCheck } from "../shared/auth";
 import { fail } from "../shared/errors";
 import { serverNowIso } from "../shared/types";
 
@@ -10,7 +10,7 @@ const MarkReadSchema = z.object({
 });
 
 export const markNotificationRead = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = MarkReadSchema.safeParse(request.data);

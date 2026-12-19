@@ -3,7 +3,7 @@ import { onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
 import { enqueueInAppNotification } from "../orders/orders";
 import { appendAuditLog } from "../shared/audit";
-import { isEmulator, requireActiveUser, requireAuth } from "../shared/auth";
+import { requireActiveUser, requireAuth, shouldEnforceAppCheck } from "../shared/auth";
 import { fail } from "../shared/errors";
 import { runIdempotent } from "../shared/idempotency";
 import { SCHEMA_VERSION, serverNowIso } from "../shared/types";
@@ -38,7 +38,7 @@ const RecordHandoverSchema = z.object({
 });
 
 export const setEventSteward = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = SetStewardSchema.safeParse(request.data);
@@ -81,7 +81,7 @@ export const setEventSteward = onCall(
 );
 
 export const reserveDirectClaim = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = DirectClaimSchema.safeParse(request.data);
@@ -200,7 +200,7 @@ export const reserveDirectClaim = onCall(
 );
 
 export const reserveCoordinatorBatch = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = DirectClaimSchema.safeParse(request.data);
@@ -313,7 +313,7 @@ export const reserveCoordinatorBatch = onCall(
 );
 
 export const cancelDirectClaim = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = CancelClaimSchema.safeParse(request.data);
@@ -410,7 +410,7 @@ export const cancelDirectClaim = onCall(
 );
 
 export const recordBatchHandover = onCall(
-  { enforceAppCheck: !isEmulator() },
+  { enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = RecordHandoverSchema.safeParse(request.data);

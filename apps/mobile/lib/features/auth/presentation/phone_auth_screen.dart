@@ -88,12 +88,11 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
             try {
               await ref.read(authRepositoryProvider).signInWithCredential(cred);
               await _finishSignIn();
-            } catch (_) {
+            } catch (e) {
               if (!mounted) return;
               setState(() {
                 _busy = false;
-                _error =
-                    'Auto-verification failed. Please enter the 6-digit code.';
+                _error = 'Sign-in failed: $e';
               });
             }
           },
@@ -130,6 +129,12 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
             ? 'Invalid or expired OTP. Please check and try again.'
             : (e.message ?? 'Sign-in failed (${e.code}).');
       });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _error = 'Could not complete sign-in: $e';
+      });
     }
   }
 
@@ -137,7 +142,15 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
     ref.read(guestModeProvider.notifier).setGuest(false);
     await ref.read(sessionProvider.notifier).refreshSession();
     if (!mounted) return;
-    final ctx = ref.read(sessionProvider).value;
+    final session = ref.read(sessionProvider);
+    if (session.hasError) {
+      setState(() {
+        _busy = false;
+        _error = 'Profile setup failed: ${session.error}';
+      });
+      return;
+    }
+    final ctx = session.value;
     if (ctx?.profile?.displayName == 'KhanaShare User') {
       context.go('/auth/onboarding');
     } else {
