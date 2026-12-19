@@ -8,6 +8,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/config/app_env.dart';
+import '../firebase_options.dart';
 
 /// Region must match `setGlobalOptions` in functions/src/index.ts.
 const String functionsRegion = 'asia-south1';
@@ -23,9 +24,8 @@ Future<void> bootstrapFirebase() async {
     await Firebase.initializeApp(options: _demoOptions());
     await _connectEmulators();
   } else {
-    throw UnsupportedError(
-      'Production Firebase project not configured. Run `flutterfire configure` '
-      'with an owner-approved project first (see docs/deployment.md).',
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
     );
   }
 }
