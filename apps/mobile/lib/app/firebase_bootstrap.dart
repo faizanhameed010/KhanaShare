@@ -21,12 +21,17 @@ const String functionsRegion = 'asia-south1';
 /// absent until the owner provides one, so a prod build fails loudly.
 Future<void> bootstrapFirebase() async {
   if (AppEnv.isDemo) {
+    if (Firebase.apps.isNotEmpty) {
+      await Firebase.app().delete();
+    }
     await Firebase.initializeApp(options: _demoOptions());
     await _connectEmulators();
   } else {
-    await Firebase.initializeApp(
-      options: DefaultFirebaseOptions.currentPlatform,
-    );
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      );
+    }
   }
 }
 
