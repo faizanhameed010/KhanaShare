@@ -21,16 +21,25 @@ const String functionsRegion = 'asia-south1';
 /// absent until the owner provides one, so a prod build fails loudly.
 Future<void> bootstrapFirebase() async {
   if (AppEnv.isDemo) {
-    if (Firebase.apps.isNotEmpty) {
+    try {
+      await Firebase.initializeApp(options: _demoOptions());
+    } on FirebaseException catch (e) {
+      if (e.code != 'duplicate-app') rethrow;
+      // GoogleService-Info.plist auto-initialized [DEFAULT] natively; attach,
+      // delete it, and re-initialize with demo-khanashare options.
+      await Firebase.initializeApp();
       await Firebase.app().delete();
+      await Firebase.initializeApp(options: _demoOptions());
     }
-    await Firebase.initializeApp(options: _demoOptions());
     await _connectEmulators();
   } else {
-    if (Firebase.apps.isEmpty) {
+    try {
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
       );
+    } on FirebaseException catch (e) {
+      if (e.code != 'duplicate-app') rethrow;
+      await Firebase.initializeApp();
     }
   }
 }
