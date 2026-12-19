@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
@@ -17,7 +15,7 @@ final adminPendingAppsProvider =
 
 final adminOpenReportsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
-      return FirebaseFirestore.instance
+      return appFirestore
           .collection('reports')
           .where('status', isEqualTo: 'OPEN')
           .orderBy('createdAt')
@@ -87,7 +85,7 @@ class AdminReviewScreen extends ConsumerWidget {
     String listingId,
   ) async {
     try {
-      await FirebaseFunctions.instanceFor(region: functionsRegion)
+      await appFunctions
           .httpsCallable('adminModerate')
           .call<Map<String, dynamic>>({
             'requestId': _uuid.v4(),
@@ -233,21 +231,17 @@ class AdminReviewScreen extends ConsumerWidget {
                                     child: const Text('Quarantine Listing'),
                                   ),
                                 OutlinedButton(
-                                  onPressed: () =>
-                                      FirebaseFunctions.instanceFor(
-                                            region: functionsRegion,
-                                          )
-                                          .httpsCallable('resolveReport')
-                                          .call<Map<String, dynamic>>({
-                                            'requestId': _uuid.v4(),
-                                            'reportId': r['id'],
-                                            'resolution':
-                                                'Reviewed and closed by admin',
-                                            'expectedVersion':
-                                                (r['version'] as num?)
-                                                    ?.toInt() ??
-                                                1,
-                                          }),
+                                  onPressed: () => appFunctions
+                                      .httpsCallable('resolveReport')
+                                      .call<Map<String, dynamic>>({
+                                        'requestId': _uuid.v4(),
+                                        'reportId': r['id'],
+                                        'resolution':
+                                            'Reviewed and closed by admin',
+                                        'expectedVersion':
+                                            (r['version'] as num?)?.toInt() ??
+                                            1,
+                                      }),
                                   child: const Text('Resolve'),
                                 ),
                               ],

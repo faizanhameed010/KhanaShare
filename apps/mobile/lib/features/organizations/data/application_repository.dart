@@ -86,10 +86,9 @@ class FirebaseApplicationRepository implements ApplicationRepository {
     FirebaseFirestore? firestore,
     FirebaseFunctions? functions,
     FirebaseStorage? storage,
-  }) : _db = firestore ?? FirebaseFirestore.instance,
-       _functions =
-           functions ?? FirebaseFunctions.instanceFor(region: functionsRegion),
-       _storage = storage ?? FirebaseStorage.instance;
+  }) : _db = firestore ?? appFirestore,
+       _functions = functions ?? appFunctions,
+       _storage = storage ?? appStorage;
 
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;

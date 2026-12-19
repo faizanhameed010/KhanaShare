@@ -213,5 +213,20 @@ describe("Phase 6 integration — Moderation, suspension & safety recall (AT-04,
         },
       }),
     ).rejects.toThrow();
+
+    const stale = db.collection("donations").doc("p6-stale");
+    const published = db.collection("publicDonations").doc(stale.id);
+    await stale.set({
+      status: "OPEN", version: 1, effectiveCutoffAt: Timestamp.now(),
+      availableQty: 8, withdrawnQty: 2,
+    });
+    await published.set({ availableQty: 8 });
+    const sweep = httpsCallable(adminFn, "runExpirySweepNow");
+    await sweep({});
+    await sweep({});
+    expect((await published.get()).exists).toBe(false);
+    expect((await stale.get()).data()).toMatchObject({
+      status: "EXPIRED", availableQty: 0, withdrawnQty: 10, version: 2,
+    });
   }, 30_000);
 });

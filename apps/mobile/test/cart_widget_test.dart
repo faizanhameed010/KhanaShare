@@ -70,6 +70,7 @@ class _FixedSession extends SessionNotifier {
 }
 
 class _RecordingOrdersRepo implements OrdersRepository {
+  final requestIds = <String?>[];
   final List<(String, int)> reserved = [];
   @override
   Future<void> cancelOrder(String orderId, String reason, int version) async {}
@@ -87,11 +88,14 @@ class _RecordingOrdersRepo implements OrdersRepository {
   Future<void> markReady(String orderId, int version) async {}
   @override
   Future<String> reserveOrder({
+    String? requestId,
     required String listingId,
     required int qty,
     required int expectedVersion,
     required int expectedPricePaisa,
   }) async {
+    requestIds.add(requestId);
+    if (requestIds.length == 1) throw Exception("Lost response");
     reserved.add((listingId, qty));
     return 'ord-$listingId';
   }
@@ -159,7 +163,19 @@ void main() {
       await tester.tap(find.text('Reserve All (Cash on Pickup)'));
       await tester.pumpAndSettle();
 
+      expect(container.read(cartProvider), hasLength(1));
+      await tester.tap(find.text('Reserve All (Cash on Pickup)'));
+      await tester.pumpAndSettle();
+      expect(ordersRepo.requestIds.first, isNotNull);
+      expect(ordersRepo.requestIds, [
+        ordersRepo.requestIds.first,
+        ordersRepo.requestIds.first,
+      ]);
       expect(ordersRepo.reserved, [('l-yogurt', 2)]);
+      expect(container.read(cartProvider), isEmpty);
+
+      container.read(cartProvider.notifier).addItem(yogurt, 1);
+      await container.read(sessionProvider.notifier).signOut();
       expect(container.read(cartProvider), isEmpty);
     },
   );

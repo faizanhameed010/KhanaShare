@@ -51,7 +51,7 @@ Verify tools and install dependencies:
 
 ### Demo Test Accounts (Auth Emulator)
 
-When signing in with Phone OTP in demo mode, read the 6-digit OTP printed in the Auth Emulator UI (`http://127.0.0.1:4000/auth`) or emulator terminal logs.
+In demo mode, tap **Send OTP** and wait for the six-digit field to fill, then tap **Verify & Continue**. If it stays blank, use the code for the current request from the [Auth Emulator](http://127.0.0.1:4000/auth) or emulator terminal. Resending starts a new verification session. Production uses SMS.
 
 | Role | Phone (E.164) | Notes |
 |---|---|---|

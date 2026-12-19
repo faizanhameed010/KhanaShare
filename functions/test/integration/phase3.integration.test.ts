@@ -226,6 +226,9 @@ describe("Phase 3 integration — Orders & pickup (AT-05, AT-06, AT-09, AT-10, A
       }),
     ).rejects.toThrow();
 
+    const verifier = await db.collection("pickupSecrets").doc(`ORDER_${ord1.orderId}`).get();
+    expect(verifier.get("failedAttempts")).toBe(1);
+
     const collected = (
       await httpsCallable(sellerFn, "confirmPickup")({
         requestId: randomUUID(),

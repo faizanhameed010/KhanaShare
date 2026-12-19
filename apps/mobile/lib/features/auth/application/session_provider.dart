@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../orders/application/cart_provider.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_context.dart';
 
@@ -102,6 +103,7 @@ class SessionNotifier extends AsyncNotifier<AppSessionContext?> {
         .read(dashboardSelectionProvider.notifier)
         .select(const DashboardSelection.consumer());
     await ref.read(authRepositoryProvider).signOut();
+    ref.invalidate(cartProvider);
     state = const AsyncData(null);
   }
 }

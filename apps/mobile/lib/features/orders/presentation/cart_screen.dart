@@ -41,14 +41,20 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final errors = <String>[];
 
     for (final item in items) {
+      if (!mounted ||
+          ref.read(sessionProvider).value?.profile?.uid !=
+              session.profile?.uid) {
+        break;
+      }
       try {
         await repo.reserveOrder(
+          requestId: item.requestId,
           listingId: item.listing.listingId,
           qty: item.qty,
           expectedVersion: item.listing.version,
           expectedPricePaisa: item.listing.priceSalePaisa,
         );
-        cart.removeItem(item.listing.listingId);
+        cart.markReserved(item);
         reservedCount++;
       } on FirebaseFunctionsException catch (e) {
         final reason = e.details is Map ? (e.details as Map)['reason'] : null;
@@ -59,8 +65,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         } else {
           errors.add('${item.listing.title}: ${e.message ?? e.code}');
         }
-      } catch (e) {
-        errors.add('${item.listing.title}: $e');
+      } catch (_) {
+        errors.add(
+          '${item.listing.title}: Check your orders and retry if needed.',
+        );
       }
     }
 
@@ -87,10 +95,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     final items = ref.watch(cartProvider);
     final totalPaisa = items.fold<int>(0, (s, i) => s + i.lineTotalPaisa);
 
-    // Group items by seller orgName for clear pickup coordination
+    // Group items by seller ID for clear pickup coordination
     final grouped = <String, List<CartItem>>{};
     for (final item in items) {
-      grouped.putIfAbsent(item.listing.orgName, () => []).add(item);
+      grouped.putIfAbsent(item.listing.orgId, () => []).add(item);
     }
 
     return Scaffold(
@@ -125,7 +133,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 8, bottom: 6),
                           child: Text(
-                            entry.key,
+                            entry.value.first.listing.orgName,
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                         ),

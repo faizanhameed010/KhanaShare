@@ -195,6 +195,14 @@ describe("Phase 4 integration — Donations & direct claims (AT-12, AT-13, AT-16
     expect(donSnap.data()?.committedQty).toBe(13);
 
     // Record batch handover -> handedOverQty becomes 10
+    await donSnap.ref.update({ effectiveCutoffAt: Timestamp.now() });
+    await expect(httpsCallable(hostFn, "recordBatchHandover")({
+      requestId: randomUUID(),
+      claimId: batchRes.claimId,
+      actualHandedOverQty: 10,
+      expectedVersion: 1,
+    })).rejects.toThrow(/cutoff/i);
+    await donSnap.ref.update({ effectiveCutoffAt: donSnap.get("effectiveCutoffAt") });
     await httpsCallable(hostFn, "recordBatchHandover")({
       requestId: randomUUID(),
       claimId: batchRes.claimId,

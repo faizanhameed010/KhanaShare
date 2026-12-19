@@ -38,9 +38,8 @@ class FirebaseCharityRepository implements CharityRepository {
   FirebaseCharityRepository({
     FirebaseFirestore? firestore,
     FirebaseFunctions? functions,
-  }) : _db = firestore ?? FirebaseFirestore.instance,
-       _functions =
-           functions ?? FirebaseFunctions.instanceFor(region: functionsRegion);
+  }) : _db = firestore ?? appFirestore,
+       _functions = functions ?? appFunctions;
 
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
@@ -52,6 +51,8 @@ class FirebaseCharityRepository implements CharityRepository {
         .collection('charityOffers')
         .doc(orgId)
         .collection('items')
+        .where('effectiveCutoffAt', isGreaterThan: Timestamp.now())
+        .orderBy('effectiveCutoffAt')
         .limit(20)
         .snapshots()
         .map(

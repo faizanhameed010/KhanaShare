@@ -1,3 +1,4 @@
+import { requireCollectibleDonation } from "./handover";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
@@ -435,7 +436,8 @@ export const recordBatchHandover = onCall(
 
       const donationRef = db.collection("donations").doc(claim.donationId as string);
       const donationSnap = await tx.get(donationRef);
-      const d = donationSnap.data()!;
+      const now = Timestamp.now();
+      const d = requireCollectibleDonation(donationSnap.data(), now);
       const isDonor = d.donorUid === auth.uid;
       let isSteward = false;
       if (!isDonor && d.eventId) {
@@ -451,7 +453,6 @@ export const recordBatchHandover = onCall(
         fail("invalid-argument", "INVALID_INPUT", "Handed over quantity cannot exceed reserved claim.");
       }
 
-      const now = Timestamp.now();
       const uncollected = claimQty - input.actualHandedOverQty;
       const nextCommitted = Math.max(0, (d.committedQty as number) - claimQty);
       const nextHandedOver = (d.handedOverQty as number) + input.actualHandedOverQty;
@@ -459,6 +460,11 @@ export const recordBatchHandover = onCall(
       const nextDonationStatus =
         (d.availableQty as number) === 0 && nextCommitted === 0 ? "COMPLETED" : (d.status as string);
 
+      if (d.availableQty > 0) {
+        tx.update(db.collection("publicDonations").doc(donationRef.id), {
+          version: d.version + 1, updatedAt: now,
+        });
+      }
       const nextClaimVersion = (claim.version as number) + 1;
       tx.update(claimRef, {
         status: "COLLECTED",

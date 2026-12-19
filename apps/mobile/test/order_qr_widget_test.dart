@@ -30,6 +30,7 @@ class _FakeOrdersRepo implements OrdersRepository {
   Future<void> markReady(String orderId, int version) async {}
   @override
   Future<String> reserveOrder({
+    String? requestId,
     required String listingId,
     required int qty,
     required int expectedVersion,

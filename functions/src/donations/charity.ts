@@ -1,3 +1,5 @@
+import { syncCharityOffers } from "./matching";
+import { requireCollectibleDonation } from "./handover";
 import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
 import { onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
@@ -240,13 +242,15 @@ export const acceptDonation = onCall(
         schemaVersion: SCHEMA_VERSION,
       });
 
-      tx.update(donRef, {
+      const changes = {
         availableQty: nextAvailable,
         committedQty: nextDonCommitted,
         status: nextDonStatus,
         version: nextDonVersion,
         updatedAt: now,
-      });
+      };
+      tx.update(donRef, changes);
+      syncCharityOffers(tx, donRef.id, { ...d, ...changes }, now);
 
       tx.set(
         capRef,
@@ -398,14 +402,16 @@ export const cancelAllocation = onCall(
               ? "PARTIALLY_ALLOCATED"
               : "OPEN"
             : (d.status as string);
-        tx.update(donRef, {
+        const changes = {
           committedQty: nextCommitted,
           availableQty: nextAvailable,
           withdrawnQty: nextWithdrawn,
           status: nextDonStatus,
           version: (d.version as number) + 1,
           updatedAt: now,
-        });
+        };
+        tx.update(donRef, changes);
+        syncCharityOffers(tx, donRef.id, { ...d, ...changes }, now);
       }
 
       appendAuditLog(tx, {
@@ -467,6 +473,7 @@ export const confirmCharityPickup = onCall(
       const [donSnap, capSnap] = await Promise.all([tx.get(donRef), tx.get(capRef)]);
 
       const now = Timestamp.now();
+      const d = requireCollectibleDonation(donSnap.data(), now);
       const uncollected = committed - input.actualCollectedQty;
       const nextVersion = (a.version as number) + 1;
 
@@ -487,16 +494,17 @@ export const confirmCharityPickup = onCall(
         });
       }
 
-      if (donSnap.exists) {
-        const d = donSnap.data()!;
-        tx.update(donRef, {
-          committedQty: Math.max(0, (d.committedQty as number) - committed),
-          handedOverQty: (d.handedOverQty as number) + input.actualCollectedQty,
-          withdrawnQty: (d.withdrawnQty as number) + uncollected,
-          version: (d.version as number) + 1,
-          updatedAt: now,
-        });
-      }
+      const remaining = (d.committedQty as number) - committed;
+      const changes = {
+        committedQty: remaining,
+        status: d.availableQty === 0 && remaining === 0 ? "COMPLETED" : d.status,
+        handedOverQty: (d.handedOverQty as number) + input.actualCollectedQty,
+        withdrawnQty: (d.withdrawnQty as number) + uncollected,
+        version: (d.version as number) + 1,
+        updatedAt: now,
+      };
+      tx.update(donRef, changes);
+      syncCharityOffers(tx, donRef.id, { ...d, ...changes }, now);
 
       return {
         resourceId: allocRef.id,

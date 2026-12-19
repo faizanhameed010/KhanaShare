@@ -112,6 +112,7 @@ describe("Phase 5 integration — Charity matching, split, capacity & distributi
       eventId: "p5-ev-150",
       donorUid: "p5-host",
       mode: "CHARITY",
+      offerOrgIds: ["p5-char-a", "p5-char-b"],
       cityId: "islamabad",
       areaId: "f10",
       designatedCollectionPoint: "Hall Gate 1",
@@ -174,6 +175,8 @@ describe("Phase 5 integration — Charity matching, split, capacity & distributi
     expect(priv.privateVenue).toBe("Secret Hall 1, F-10");
 
     // Charity B accepts remaining 50
+    const offerB = db.collection("charityOffers").doc("p5-char-b").collection("items").doc(donId);
+    expect((await offerB.get()).data()).toMatchObject({ availableQty: 50, offerVersion: 2 });
     const allocBRes = (
       await httpsCallable(charBFn, "acceptDonation")({
         requestId: randomUUID(),
@@ -184,6 +187,8 @@ describe("Phase 5 integration — Charity matching, split, capacity & distributi
         expectedVersion: 2,
       })
     ).data as { allocationId: string };
+
+    expect((await offerB.get()).exists).toBe(false);
 
     // Third attempt fails (0 remaining)
     await expect(
@@ -204,10 +209,19 @@ describe("Phase 5 integration — Charity matching, split, capacity & distributi
       reason: "Vehicle unavailable",
       expectedVersion: 1,
     });
+    expect((await offerB.get()).data()).toMatchObject({ availableQty: 50, offerVersion: 4 });
     const donAfterCancel = await db.collection("donations").doc(donId).get();
     expect(donAfterCancel.data()?.availableQty).toBe(50);
 
     // Charity A confirms pickup of 100 and records distribution (95 distributed, 5 discarded)
+    await donAfterCancel.ref.update({ effectiveCutoffAt: Timestamp.now() });
+    await expect(httpsCallable(hostFn, "confirmCharityPickup")({
+      requestId: randomUUID(),
+      allocationId: allocARes.allocationId,
+      actualCollectedQty: 100,
+      expectedVersion: 1,
+    })).rejects.toThrow(/cutoff/i);
+    await donAfterCancel.ref.update({ effectiveCutoffAt: donAfterCancel.get("effectiveCutoffAt") });
     await httpsCallable(hostFn, "confirmCharityPickup")({
       requestId: randomUUID(),
       allocationId: allocARes.allocationId,

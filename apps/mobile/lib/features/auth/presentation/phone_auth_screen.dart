@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/config/app_env.dart';
+import '../data/demo_otp.dart';
 import '../../../core/validation/pk_phone.dart';
 import '../application/session_provider.dart';
 
@@ -49,6 +51,18 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
     });
   }
 
+  Future<void> _fillDemoCode(String phone, String id) async {
+    final code = await demoOtp(phone, id);
+    if (!mounted ||
+        _busy ||
+        id != _verificationId ||
+        code == null ||
+        _otpCtrl.text.isNotEmpty) {
+      return;
+    }
+    _otpCtrl.text = code;
+  }
+
   Future<void> _sendOtp() async {
     final normalized = normalizePkMobile(_phoneCtrl.text);
     if (normalized == null) {
@@ -78,11 +92,13 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
           onCodeSent: (verId, resendToken) {
             if (!mounted) return;
             setState(() {
+              _otpCtrl.clear();
               _verificationId = verId;
               _resendToken = resendToken;
               _busy = false;
             });
             _startCooldown();
+            if (AppEnv.isDemo) unawaited(_fillDemoCode(normalized, verId));
           },
           onAutoVerified: (cred) async {
             try {
@@ -163,7 +179,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
     final awaitingOtp = _verificationId != null;
     return Scaffold(
       appBar: AppBar(title: const Text('Phone Sign In')),
-      body: Padding(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(KsSpacing.gutter),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -183,7 +199,9 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
                     const SizedBox(height: 6),
                     Text(
                       awaitingOtp
-                          ? 'Enter the SMS verification code sent to ${_phoneCtrl.text}.'
+                          ? AppEnv.isDemo
+                                ? 'Demo mode fills in the current emulator code. If blank, use the latest code from Firebase Auth Emulator.'
+                                : 'Enter the SMS verification code sent to ${_phoneCtrl.text}.'
                           : 'Pakistani mobile numbers (+923XXXXXXXXX or 03XXXXXXXXX). One account per number.',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
@@ -191,6 +209,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
                     if (!awaitingOtp) ...[
                       TextField(
                         controller: _phoneCtrl,
+                        enabled: !_busy,
                         keyboardType: TextInputType.phone,
                         decoration: const InputDecoration(
                           labelText: 'Mobile Number',
@@ -219,7 +238,6 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
                         maxLength: 6,
                         decoration: const InputDecoration(
                           labelText: '6-digit OTP',
-                          hintText: '123456',
                           prefixIcon: Icon(Icons.lock_outline),
                         ),
                       ),
@@ -241,6 +259,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
                                 ? null
                                 : () => setState(() {
                                     _verificationId = null;
+                                    _resendToken = null;
                                     _otpCtrl.clear();
                                     _error = null;
                                   }),
@@ -267,7 +286,7 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
                 ),
               ),
             ],
-            const Spacer(),
+            const SizedBox(height: 16),
             FilledButton(
               onPressed: _busy ? null : (awaitingOtp ? _verifyOtp : _sendOtp),
               child: _busy

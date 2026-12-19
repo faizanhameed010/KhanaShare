@@ -50,7 +50,7 @@ export function karachiDayKey(ts: Timestamp): string {
 }
 
 export const issuePickupToken = onCall(
-  { enforceAppCheck: shouldEnforceAppCheck() },
+  { enforceAppCheck: shouldEnforceAppCheck(), secrets: isEmulator() ? [] : ["PICKUP_TOKEN_SECRET"] },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = IssueTokenSchema.safeParse(request.data);
@@ -123,7 +123,7 @@ export const issuePickupToken = onCall(
 );
 
 export const confirmPickup = onCall(
-  { enforceAppCheck: shouldEnforceAppCheck() },
+  { enforceAppCheck: shouldEnforceAppCheck(), secrets: isEmulator() ? [] : ["PICKUP_TOKEN_SECRET"] },
   async (request) => {
     const auth = requireAuth(request);
     const parsed = ConfirmPickupSchema.safeParse(request.data);
@@ -134,11 +134,10 @@ export const confirmPickup = onCall(
     const db = getFirestore();
     const secretKey = `${input.resourceType}_${input.resourceId}`;
 
-    // Pre-check failed attempt throttling outside idempotency so invalid tokens increment attempts
     const candidateHash = hashPickupCode(input.token.trim(), secretKey);
     const candidateUpperHash = hashPickupCode(input.token.trim().toUpperCase(), secretKey);
 
-    return runIdempotent(auth.uid, "confirmPickup", input.requestId, input, async (tx) => {
+    const result = await runIdempotent(auth.uid, "confirmPickup", input.requestId, input, async (tx) => {
       await requireActiveUser(tx, auth.uid);
 
       const orderRef = db.collection("orders").doc(input.resourceId);
@@ -195,7 +194,9 @@ export const confirmPickup = onCall(
       const matchesPrimary = verifyHashConstantTime(secret.verifierHash as string, candidateHash);
       const matchesFallback = verifyHashConstantTime(secret.fallbackHash as string, candidateUpperHash);
       if (!matchesPrimary && !matchesFallback) {
-        fail("permission-denied", "FORBIDDEN", "Invalid pickup code.");
+        // Throwing inside the transaction would roll back the counter.
+        tx.update(secretRef, { failedAttempts: FieldValue.increment(1), updatedAt: now });
+        return { status: "INVALID_CODE", resourceId: orderRef.id };
       }
 
       const nextOrderVersion = (order.version as number) + 1;
@@ -251,5 +252,9 @@ export const confirmPickup = onCall(
         paymentStatus: "CASH_RECORDED",
       };
     });
+    if (result.status === "INVALID_CODE") {
+      fail("permission-denied", "FORBIDDEN", "Invalid pickup code.");
+    }
+    return result;
   },
 );

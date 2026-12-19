@@ -102,9 +102,8 @@ class FirebaseDonationsRepository implements DonationsRepository {
   FirebaseDonationsRepository({
     FirebaseFirestore? firestore,
     FirebaseFunctions? functions,
-  }) : _db = firestore ?? FirebaseFirestore.instance,
-       _functions =
-           functions ?? FirebaseFunctions.instanceFor(region: functionsRegion);
+  }) : _db = firestore ?? appFirestore,
+       _functions = functions ?? appFunctions;
 
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
@@ -115,6 +114,7 @@ class FirebaseDonationsRepository implements DonationsRepository {
     return _db
         .collection('publicDonations')
         .where('cityId', isEqualTo: cityId)
+        .where('effectiveCutoffAt', isGreaterThan: Timestamp.now())
         .orderBy('effectiveCutoffAt')
         .limit(20)
         .snapshots()

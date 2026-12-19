@@ -1,10 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:uuid/uuid.dart';
+
 import '../../catalog/domain/public_listing.dart';
 
 class CartItem {
-  const CartItem({required this.listing, required this.qty});
+  CartItem({required this.listing, required this.qty});
 
+  // Keep the same receipt key across retries until the line is edited.
+  final String requestId = const Uuid().v4();
   final PublicListing listing;
   final int qty;
 
@@ -68,6 +72,10 @@ class CartNotifier extends Notifier<List<CartItem>> {
         else
           item,
     ];
+  }
+
+  void markReserved(CartItem item) {
+    if (ref.mounted && state.contains(item)) removeItem(item.listing.listingId);
   }
 
   void removeItem(String listingId) {

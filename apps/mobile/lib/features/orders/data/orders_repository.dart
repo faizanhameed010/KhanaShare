@@ -26,6 +26,7 @@ abstract class OrdersRepository {
   Stream<List<OrderModel>> watchBuyerOrders(String uid);
   Stream<List<OrderModel>> watchOrgOrders(String orgId);
   Future<String> reserveOrder({
+    String? requestId,
     required String listingId,
     required int qty,
     required int expectedVersion,
@@ -46,9 +47,8 @@ class FirebaseOrdersRepository implements OrdersRepository {
   FirebaseOrdersRepository({
     FirebaseFirestore? firestore,
     FirebaseFunctions? functions,
-  }) : _db = firestore ?? FirebaseFirestore.instance,
-       _functions =
-           functions ?? FirebaseFunctions.instanceFor(region: functionsRegion);
+  }) : _db = firestore ?? appFirestore,
+       _functions = functions ?? appFunctions;
 
   final FirebaseFirestore _db;
   final FirebaseFunctions _functions;
@@ -78,6 +78,7 @@ class FirebaseOrdersRepository implements OrdersRepository {
 
   @override
   Future<String> reserveOrder({
+    String? requestId,
     required String listingId,
     required int qty,
     required int expectedVersion,
@@ -86,7 +87,7 @@ class FirebaseOrdersRepository implements OrdersRepository {
     final res = await _functions
         .httpsCallable('reserveOrder')
         .call<Map<String, dynamic>>({
-          'requestId': _uuid.v4(),
+          'requestId': requestId ?? _uuid.v4(),
           'listingId': listingId,
           'qty': qty,
           'expectedVersion': expectedVersion,

@@ -90,27 +90,49 @@ export async function generateCharityOffersForDonation(
     storageType: donation.storageType as string,
   }).slice(0, 10);
 
-  const now = Timestamp.now();
-  const batch = db.batch();
-  for (let i = 0; i < ranked.length; i++) {
-    const c = ranked[i]!;
-    batch.set(
-      db.collection("charityOffers").doc(c.orgId).collection("items").doc(donationId),
-      {
-        donationId,
-        areaId: donation.areaId,
-        foodType: donation.foodType,
-        title: donation.title,
-        availableQty: donation.availableQty,
-        pickupStartAt: donation.pickupStartAt,
-        pickupEndAt: donation.pickupEndAt,
-        effectiveCutoffAt: donation.effectiveCutoffAt,
-        rank: i + 1,
-        offerVersion: donation.version ?? 1,
-        updatedAt: now,
-      },
-    );
+  const ref = db.collection("donations").doc(donationId);
+  return db.runTransaction(async (tx) => {
+    const current = (await tx.get(ref)).data();
+    if (!current || current.mode !== "CHARITY" ||
+        !["OPEN", "PARTIALLY_ALLOCATED"].includes(current.status)) return 0;
+    // A replay of openDonation must not replace the original audience.
+    if (Array.isArray(current.offerOrgIds)) return current.offerOrgIds.length;
+    const offerOrgIds = ranked.map((c) => c.orgId);
+    tx.update(ref, { offerOrgIds });
+    syncCharityOffers(tx, donationId, { ...current, offerOrgIds }, Timestamp.now());
+    return offerOrgIds.length;
+  });
+}
+
+/** Refresh the bounded set of matched inboxes alongside the donation write. */
+export function syncCharityOffers(
+  tx: FirebaseFirestore.Transaction,
+  donationId: string,
+  donation: FirebaseFirestore.DocumentData,
+  now: Timestamp,
+): void {
+  const orgIds: string[] = donation.offerOrgIds ?? [];
+  for (const [index, orgId] of orgIds.entries()) {
+    const ref = getFirestore().collection("charityOffers").doc(orgId)
+      .collection("items").doc(donationId);
+    if (donation.availableQty <= 0 ||
+        !["OPEN", "PARTIALLY_ALLOCATED"].includes(donation.status) ||
+        donation.effectiveCutoffAt.toMillis() <= now.toMillis()) {
+      tx.delete(ref);
+      continue;
+    }
+    tx.set(ref, {
+      donationId,
+      areaId: donation.areaId,
+      foodType: donation.foodType,
+      title: donation.title,
+      availableQty: donation.availableQty,
+      pickupStartAt: donation.pickupStartAt,
+      pickupEndAt: donation.pickupEndAt,
+      effectiveCutoffAt: donation.effectiveCutoffAt,
+      rank: index + 1,
+      offerVersion: donation.version,
+      updatedAt: now,
+    });
   }
-  await batch.commit();
-  return ranked.length;
 }

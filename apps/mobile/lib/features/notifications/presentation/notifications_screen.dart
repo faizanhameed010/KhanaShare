@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,7 +9,7 @@ final notificationsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
       final uid = ref.watch(sessionProvider).value?.profile?.uid;
       if (uid == null) return const Stream.empty();
-      return FirebaseFirestore.instance
+      return appFirestore
           .collection('notifications')
           .doc(uid)
           .collection('items')
@@ -60,14 +58,11 @@ class NotificationsScreen extends ConsumerWidget {
                   trailing: isRead
                       ? const Icon(Icons.done_all, size: 18)
                       : TextButton(
-                          onPressed: () =>
-                              FirebaseFunctions.instanceFor(
-                                    region: functionsRegion,
-                                  )
-                                  .httpsCallable('markNotificationRead')
-                                  .call<Map<String, dynamic>>({
-                                    'notificationId': n['id'],
-                                  }),
+                          onPressed: () => appFunctions
+                              .httpsCallable('markNotificationRead')
+                              .call<Map<String, dynamic>>({
+                                'notificationId': n['id'],
+                              }),
                           child: const Text('Mark Read'),
                         ),
                 ),

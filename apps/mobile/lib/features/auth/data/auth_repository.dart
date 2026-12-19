@@ -38,9 +38,8 @@ abstract class AuthRepository {
 
 class FirebaseAuthRepository implements AuthRepository {
   FirebaseAuthRepository({FirebaseAuth? auth, FirebaseFunctions? functions})
-    : _auth = auth ?? FirebaseAuth.instance,
-      _functions =
-          functions ?? FirebaseFunctions.instanceFor(region: functionsRegion);
+    : _auth = auth ?? appAuth,
+      _functions = functions ?? appFunctions;
 
   final FirebaseAuth _auth;
   final FirebaseFunctions _functions;

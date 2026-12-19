@@ -1,3 +1,4 @@
+import { syncCharityOffers } from "../donations/matching";
 import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import { onCall } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
@@ -11,6 +12,7 @@ import { serverNowIso } from "../shared/types";
 export async function runExpirySweep(now: Timestamp = Timestamp.now()): Promise<{
   expiredListings: number;
   expiredOrders: number;
+  expiredDonations: number;
 }> {
   const db = getFirestore();
   let expiredListings = 0;
@@ -24,7 +26,7 @@ export async function runExpirySweep(now: Timestamp = Timestamp.now()): Promise<
     .get();
 
   for (const lDoc of dueListings.docs) {
-    await db.runTransaction(async (tx) => {
+    const changed = await db.runTransaction(async (tx) => {
       const snap = await tx.get(lDoc.ref);
       if (!snap.exists || snap.data()?.status !== "ACTIVE") return;
       const l = snap.data()!;
@@ -38,8 +40,9 @@ export async function runExpirySweep(now: Timestamp = Timestamp.now()): Promise<
         updatedAt: now,
       });
       tx.delete(db.collection("publicListings").doc(lDoc.id));
-      expiredListings++;
+      return true;
     });
+    if (changed) expiredListings++;
   }
 
   const dueOrders = await db
@@ -50,7 +53,7 @@ export async function runExpirySweep(now: Timestamp = Timestamp.now()): Promise<
     .get();
 
   for (const oDoc of dueOrders.docs) {
-    await db.runTransaction(async (tx) => {
+    const changed = await db.runTransaction(async (tx) => {
       const snap = await tx.get(oDoc.ref);
       if (!snap.exists || !["RESERVED", "READY"].includes(snap.data()?.status as string)) return;
       const o = snap.data()!;
@@ -74,11 +77,38 @@ export async function runExpirySweep(now: Timestamp = Timestamp.now()): Promise<
           updatedAt: now,
         });
       }
-      expiredOrders++;
+      return true;
     });
+    if (changed) expiredOrders++;
   }
 
-  return { expiredListings, expiredOrders };
+  let expiredDonations = 0;
+  const openStatuses = ["OPEN", "PARTIALLY_ALLOCATED", "FULLY_ALLOCATED"];
+  const dueDonations = await db.collection("donations")
+    .where("status", "in", openStatuses)
+    .where("effectiveCutoffAt", "<=", now)
+    .limit(50).get();
+  for (const doc of dueDonations.docs) {
+    const changed = await db.runTransaction(async (tx) => {
+      const d = (await tx.get(doc.ref)).data();
+      if (!d || !openStatuses.includes(d.status) ||
+          d.effectiveCutoffAt.toMillis() > now.toMillis()) return false;
+      // Outstanding commitments are accounted for separately on cancellation.
+      tx.update(doc.ref, {
+        status: "EXPIRED",
+        withdrawnQty: d.withdrawnQty + d.availableQty,
+        availableQty: 0,
+        version: d.version + 1,
+        updatedAt: now,
+      });
+      syncCharityOffers(tx, doc.id, { ...d, status: "EXPIRED" }, now);
+      tx.delete(db.collection("publicDonations").doc(doc.id));
+      return true;
+    });
+    if (changed) expiredDonations++;
+  }
+
+  return { expiredListings, expiredOrders, expiredDonations };
 }
 
 export const scheduledExpirySweep = onSchedule("every 5 minutes", async () => {

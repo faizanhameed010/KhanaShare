@@ -7,7 +7,7 @@ import { requireActiveUser, requireAdmin, requireAuth, shouldEnforceAppCheck } f
 import { fail } from "../shared/errors";
 import { runIdempotent } from "../shared/idempotency";
 import { SCHEMA_VERSION, serverNowIso } from "../shared/types";
-import { generateCharityOffersForDonation } from "./matching";
+import { generateCharityOffersForDonation, syncCharityOffers } from "./matching";
 
 export const DONATION_MODES = ["DIRECT", "CHARITY"] as const;
 export const EVENT_TYPES = ["WEDDING", "FAMILY_EVENT", "COMMERCIAL_SURPLUS"] as const;
@@ -266,6 +266,9 @@ export const submitDonation = onCall(
       for (const ev of evSnaps) {
         if (!ev.exists || ev.data()?.ownerUid !== auth.uid) {
           fail("permission-denied", "FORBIDDEN", "Invalid or unauthorized evidence reference.");
+        }
+        if (ev.get("scanStatus") !== "VERIFIED") {
+          fail("failed-precondition", "NOT_VERIFIED", "Evidence must pass scanning before submission.");
         }
       }
 
@@ -543,6 +546,7 @@ export const cancelDonation = onCall(
         version: nextVersion,
         updatedAt: now,
       });
+      syncCharityOffers(tx, donationRef.id, { ...d, status: "CANCELED" }, now);
       tx.delete(db.collection("publicDonations").doc(donationRef.id));
 
       appendAuditLog(tx, {

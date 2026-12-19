@@ -858,6 +858,7 @@ async function main() {
 
   batch.set(db.collection("donations").doc("demo-donation-charity"), {
     eventId: "demo-event-charity",
+    offerOrgIds: ["demo-org-charity-a", "demo-org-charity-b"],
     donorUid: "demo-individual-host",
     orgId: null,
     sourceListingId: null,

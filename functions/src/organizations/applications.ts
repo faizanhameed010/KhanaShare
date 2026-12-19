@@ -4,7 +4,7 @@ import { getStorage } from "firebase-admin/storage";
 import { onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
 import { appendAuditLog } from "../shared/audit";
-import { requireActiveUser, requireAdmin, requireAuth, shouldEnforceAppCheck } from "../shared/auth";
+import { isEmulator, requireActiveUser, requireAdmin, requireAuth, shouldEnforceAppCheck } from "../shared/auth";
 import { fail } from "../shared/errors";
 import { runIdempotent } from "../shared/idempotency";
 import { normalizePkPhone } from "../shared/phone";
@@ -154,7 +154,10 @@ export const finalizeEvidence = onCall(
       fail("permission-denied", "FORBIDDEN", "Upload does not belong to caller.");
     }
 
-    // Verify file exists in Storage when not in unit-mock mode
+    if (intent.status !== "PENDING" || intent.expiresAt.toMillis() <= Date.now()) {
+      fail("failed-precondition", "INVALID_STATE", "Upload already finalized or expired.");
+    }
+    const scanStatus = isEmulator() ? "VERIFIED" : "PENDING";
     const bucket = getStorage().bucket();
     const srcFile = bucket.file(intent.storagePath as string);
     const [exists] = await srcFile.exists();
@@ -162,6 +165,9 @@ export const finalizeEvidence = onCall(
       fail("failed-precondition", "INVALID_STATE", "Uploaded file not found in storage.");
     }
     const [meta] = await srcFile.getMetadata();
+    if (meta.contentType !== intent.mimeType) {
+      fail("invalid-argument", "INVALID_INPUT", "Uploaded file type differs from upload intent.");
+    }
     const actualSize = Number(meta.size ?? 0);
     if (actualSize <= 0 || actualSize > MAX_EVIDENCE_BYTES) {
       fail("invalid-argument", "INVALID_INPUT", "Uploaded file size is out of bounds.");
@@ -188,7 +194,7 @@ export const finalizeEvidence = onCall(
         applicationId: intent.parentId ?? null,
         storagePath: destPath,
         kind: intent.kind,
-        scanStatus: "VERIFIED", // Emulator/demo: production requires malware scanner hook
+        scanStatus,
         byteSize: actualSize,
         mimeType: intent.mimeType,
         createdAt: now,
@@ -202,7 +208,7 @@ export const finalizeEvidence = onCall(
 
       return {
         resourceId: evidenceId,
-        status: "VERIFIED",
+        status: scanStatus,
         version: 1,
         serverTime: serverNowIso(),
         evidenceId,
@@ -245,6 +251,9 @@ export const submitApplication = onCall(
       for (const ev of evSnaps) {
         if (!ev.exists || ev.data()?.ownerUid !== auth.uid) {
           fail("permission-denied", "FORBIDDEN", "Invalid or unauthorized evidence reference.");
+        }
+        if (ev.get("scanStatus") !== "VERIFIED") {
+          fail("failed-precondition", "NOT_VERIFIED", "Evidence must pass scanning before submission.");
         }
       }
 
