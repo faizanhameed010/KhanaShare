@@ -25,11 +25,8 @@ Future<void> bootstrapFirebase() async {
       await Firebase.initializeApp(options: _demoOptions());
     } on FirebaseException catch (e) {
       if (e.code != 'duplicate-app') rethrow;
-      // GoogleService-Info.plist auto-initialized [DEFAULT] natively; attach,
-      // delete it, and re-initialize with demo-khanashare options.
+      // GoogleService-Info.plist auto-initialized [DEFAULT] natively; attach to it.
       await Firebase.initializeApp();
-      await Firebase.app().delete();
-      await Firebase.initializeApp(options: _demoOptions());
     }
     await _connectEmulators();
   } else {
