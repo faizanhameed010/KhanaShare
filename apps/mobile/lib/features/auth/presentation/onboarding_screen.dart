@@ -74,15 +74,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             cityId: _cityId,
             areaId: _areaId,
             locale: _locale,
-          );
+          )
+          .timeout(const Duration(seconds: 15));
       if (!mounted) return;
-      await ref.read(sessionProvider.notifier).refreshSession();
+      await ref
+          .read(sessionProvider.notifier)
+          .refreshSession()
+          .timeout(const Duration(seconds: 15));
       if (!mounted) return;
+      setState(() => _busy = false);
       if (ref.read(sessionProvider).hasError) {
-        setState(() {
-          _busy = false;
-          _error = 'Saved. Check your connection and reload your account.';
-        });
+        setState(
+          () =>
+              _error = 'Saved. Check your connection and reload your account.',
+        );
         return;
       }
       if (widget.editing && context.canPop()) {

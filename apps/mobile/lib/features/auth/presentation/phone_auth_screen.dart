@@ -223,7 +223,12 @@ class _PhoneAuthScreenState extends ConsumerState<PhoneAuthScreen> {
       return;
     }
     final ctx = session.value;
-    if (ctx?.profile?.profileCompleted == false) {
+    final profile = ctx?.profile;
+    final isBrandNewSignUp =
+        profile != null &&
+        !profile.profileCompleted &&
+        profile.displayName == 'KhanaShare User';
+    if (isBrandNewSignUp) {
       context.go('/auth/onboarding');
     } else {
       context.go('/home');

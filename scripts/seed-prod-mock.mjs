@@ -127,6 +127,7 @@ async function main() {
     }
     batch.set(db.collection("users").doc(u.uid), {
       displayName: u.name,
+      profileCompleted: true,
       cityId: u.city,
       areaId: u.area,
       locale: "en",

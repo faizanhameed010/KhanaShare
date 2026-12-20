@@ -56,7 +56,6 @@ class DefaultFirebaseOptions {
     projectId: 'khanashare-prod',
     storageBucket: 'khanashare-prod.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyBZK6um03tuVngFdPlj0YVJ7sUjjAhoT5E',
     appId: '1:957721277476:ios:35adf3d3c0fa07128694b1',
