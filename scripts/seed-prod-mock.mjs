@@ -41,14 +41,24 @@ const DEMO_USERS = [
 ];
 
 async function upsertAuthUser(u) {
+  let targetUid = u.uid;
   try {
     await auth.getUser(u.uid);
     await auth.updateUser(u.uid, { phoneNumber: u.phone, displayName: u.name });
   } catch {
-    await auth.createUser({ uid: u.uid, phoneNumber: u.phone, displayName: u.name });
+    try {
+      await auth.createUser({ uid: u.uid, phoneNumber: u.phone, displayName: u.name });
+    } catch (err) {
+      if (err?.code === "auth/phone-number-already-exists") {
+        const existing = await auth.getUserByPhoneNumber(u.phone);
+        targetUid = existing.uid;
+      } else {
+        throw err;
+      }
+    }
   }
   if (u.admin) {
-    await auth.setCustomUserClaims(u.uid, { admin: true });
+    await auth.setCustomUserClaims(targetUid, { admin: true });
   }
 }
 
