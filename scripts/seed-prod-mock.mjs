@@ -253,11 +253,12 @@ async function main() {
   // Demo Catalog Listings (§20) — relative to server now
   const hourMs = 3600 * 1000;
   const in1h = Timestamp.fromMillis(now.toMillis() + 1 * hourMs);
-  const in4h = Timestamp.fromMillis(now.toMillis() + 4 * hourMs);
-  const in6h = Timestamp.fromMillis(now.toMillis() + 6 * hourMs);
-  const in48h = Timestamp.fromMillis(now.toMillis() + 48 * hourMs);
+  // Keep showcase/mock listings active for 30 days in prod-mock seeding.
+  const in4h = Timestamp.fromMillis(now.toMillis() + 30 * 24 * hourMs);
+  const in6h = Timestamp.fromMillis(now.toMillis() + 30 * 24 * hourMs);
+  const in48h = Timestamp.fromMillis(now.toMillis() + 30 * 24 * hourMs);
   const past2h = Timestamp.fromMillis(now.toMillis() - 2 * hourMs);
-  const futureDateStr = new Date(now.toMillis() + 2 * 86400 * 1000).toISOString().slice(0, 10);
+  const futureDateStr = new Date(now.toMillis() + 30 * 86400 * 1000).toISOString().slice(0, 10);
 
   const demoListings = [
     {
