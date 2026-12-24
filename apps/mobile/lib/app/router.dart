@@ -18,6 +18,7 @@ import '../features/notifications/presentation/notifications_screen.dart';
 import '../features/orders/domain/order_model.dart';
 import '../features/orders/presentation/cart_screen.dart';
 import '../features/orders/presentation/order_detail_screen.dart';
+import '../features/orders/presentation/payment_screen.dart';
 import '../features/orders/presentation/seller_orders_screen.dart';
 import '../features/organizations/data/application_repository.dart';
 import '../features/organizations/presentation/my_applications_screen.dart';
@@ -171,6 +172,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const NotificationsScreen(),
       ),
       GoRoute(path: '/cart', builder: (_, _) => const CartScreen()),
+      GoRoute(path: '/checkout', builder: (_, _) => const PaymentScreen()),
     ],
   );
 });

@@ -8,6 +8,7 @@ import '../../../core/money/pkr.dart';
 import '../../auth/application/session_provider.dart';
 import '../application/cart_provider.dart';
 import '../data/orders_repository.dart';
+import 'payment_screen.dart';
 
 class CartScreen extends ConsumerStatefulWidget {
   const CartScreen({super.key});
@@ -235,7 +236,19 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                           ],
                         ),
                         const SizedBox(height: 10),
-                        FilledButton(
+                        FilledButton.icon(
+                          onPressed: _busy
+                              ? null
+                              : () => Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const PaymentScreen(),
+                                  ),
+                                ),
+                          icon: const Icon(Icons.payment_rounded),
+                          label: const Text('Proceed to Payment'),
+                        ),
+                        const SizedBox(height: 8),
+                        OutlinedButton(
                           onPressed: _busy ? null : _checkoutAll,
                           child: _busy
                               ? const SizedBox(

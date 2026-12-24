@@ -13,7 +13,7 @@ enum LoginMethod {
   final String id;
 
   static const enabled = [
-    if (!AppEnv.isDemo && bool.fromEnvironment('ENABLE_GOOGLE_LOGIN')) google,
+    if (!AppEnv.isDemo) google,
     if (!AppEnv.isDemo && bool.fromEnvironment('ENABLE_APPLE_LOGIN')) apple,
   ];
 }

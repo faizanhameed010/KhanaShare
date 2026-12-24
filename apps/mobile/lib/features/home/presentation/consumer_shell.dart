@@ -12,6 +12,7 @@ import '../../catalog/presentation/explore_screen.dart';
 import '../../donate/presentation/donate_screen.dart';
 import '../../orders/application/cart_provider.dart';
 import '../../orders/presentation/orders_screen.dart';
+import '../../organizations/presentation/provider_dashboard_screen.dart';
 import '../../profile/presentation/account_screen.dart';
 import '../../profile/presentation/profile_avatar.dart';
 import 'home_screen.dart';
@@ -37,13 +38,20 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
     final avatar = profile == null
         ? null
         : ProfileAvatar.fromId(profile.avatarId).picture(radius: 13);
+    final activeOrg = dash.kind == DashboardKind.organization
+        ? session?.memberships.where((m) => m.orgId == dash.orgId).firstOrNull
+        : null;
+
     final pages = [
-      HomeScreen(
-        onExploreCategory: (cat) {
-          ref.read(selectedCategoryProvider.notifier).select(cat);
-          setState(() => _index = 1);
-        },
-      ),
+      if (activeOrg != null)
+        ProviderDashboardScreen(org: activeOrg)
+      else
+        HomeScreen(
+          onExploreCategory: (cat) {
+            ref.read(selectedCategoryProvider.notifier).select(cat);
+            setState(() => _index = 1);
+          },
+        ),
       const ExploreScreen(),
       const OrdersScreen(),
       const DonateScreen(),
