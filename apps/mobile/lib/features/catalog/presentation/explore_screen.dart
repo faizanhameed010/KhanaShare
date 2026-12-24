@@ -56,6 +56,7 @@ class ExploreScreen extends ConsumerStatefulWidget {
 class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   String _query = '';
   late bool _showMap;
+  String _sortBy = 'soon';
 
   @override
   void initState() {
@@ -210,6 +211,20 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     item.orgName.toLowerCase().contains(_query);
               }).toList();
 
+              filtered.sort(
+                (a, b) => switch (_sortBy) {
+                  'price' => a.priceSalePaisa.compareTo(b.priceSalePaisa),
+                  'discount' =>
+                    discountPercent(
+                      b.priceOriginalPaisa,
+                      b.priceSalePaisa,
+                    ).compareTo(
+                      discountPercent(a.priceOriginalPaisa, a.priceSalePaisa),
+                    ),
+                  _ => a.effectiveCutoffAt.compareTo(b.effectiveCutoffAt),
+                },
+              );
+
               if (filtered.isEmpty) {
                 return const Center(
                   child: Padding(
@@ -246,9 +261,40 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       padding: const EdgeInsets.symmetric(
                         horizontal: KsSpacing.gutter,
                       ),
-                      child: Text(
-                        'Nearby Places (${filtered.length})',
-                        style: Theme.of(context).textTheme.titleMedium,
+                      child: Row(
+                        children: [
+                          Text(
+                            'Nearby Places (${filtered.length})',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const Spacer(),
+                          PopupMenuButton<String>(
+                            initialValue: _sortBy,
+                            onSelected: (v) => setState(() => _sortBy = v),
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(
+                                value: 'soon',
+                                child: Text('Ending Soon'),
+                              ),
+                              PopupMenuItem(
+                                value: 'price',
+                                child: Text('Lowest Price'),
+                              ),
+                              PopupMenuItem(
+                                value: 'discount',
+                                child: Text('Best Discount'),
+                              ),
+                            ],
+                            child: Chip(
+                              avatar: const Icon(Icons.sort_rounded, size: 16),
+                              label: Text(switch (_sortBy) {
+                                'price' => 'Lowest Price',
+                                'discount' => 'Best Discount',
+                                _ => 'Ending Soon',
+                              }),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 8),

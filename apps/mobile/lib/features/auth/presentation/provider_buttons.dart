@@ -37,6 +37,13 @@ class _ProviderButtonsState extends ConsumerState<ProviderButtons> {
           ),
         );
       } else if (result.user?.phoneNumber == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Google verified! Link your Pakistani phone number once to finish setup.',
+            ),
+          ),
+        );
         context.push('/auth/phone');
       } else {
         ref.read(guestModeProvider.notifier).setGuest(false);

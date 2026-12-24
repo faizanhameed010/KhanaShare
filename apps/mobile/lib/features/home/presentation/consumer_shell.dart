@@ -29,6 +29,14 @@ class _ConsumerShellState extends ConsumerState<ConsumerShell> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(dashboardSelectionProvider, (prev, next) {
+      if (prev != next &&
+          _index != 0 &&
+          next.kind != DashboardKind.admin &&
+          mounted) {
+        setState(() => _index = 0);
+      }
+    });
     final session = ref.watch(sessionProvider).value;
     final dash = ref.watch(dashboardSelectionProvider);
     final l10n = AppLocalizations.of(context);
