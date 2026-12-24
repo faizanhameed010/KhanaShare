@@ -8,6 +8,7 @@ import '../../../shared/widgets/status_pill.dart';
 import '../../auth/application/session_provider.dart';
 import '../../auth/domain/auth_context.dart';
 import '../../catalog/presentation/business_listings_screen.dart';
+import '../../orders/presentation/order_dashboard_screen.dart';
 import '../../orders/presentation/seller_orders_screen.dart';
 
 /// Dedicated dashboard shown when the user switches to a Provider or Charity mode.
@@ -42,6 +43,9 @@ class ProviderDashboardScreen extends ConsumerWidget {
         .where((o) => o.status == 'RESERVED' || o.status == 'READY')
         .toList();
     final collectedCount = orders.where((o) => o.status == 'COLLECTED').length;
+    final cancelledCount = orders
+        .where((o) => o.status == 'CANCELLED' || o.status == 'EXPIRED')
+        .length;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
@@ -163,19 +167,53 @@ class ProviderDashboardScreen extends ConsumerWidget {
           Row(
             children: [
               _MetricCard(
-                label: 'Pending Pickups',
+                label: 'Current Orders',
                 value: '${pendingOrders.length}',
                 icon: Icons.qr_code_scanner_rounded,
                 color: KsColors.amber,
               ),
               const SizedBox(width: 10),
               _MetricCard(
-                label: 'Collected',
+                label: 'Previous Orders',
                 value: '$collectedCount',
                 icon: Icons.check_circle_outline_rounded,
                 color: const Color(0xFF0D9488),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              _MetricCard(
+                label: 'Cancelled Orders',
+                value: '$cancelledCount',
+                icon: Icons.cancel_outlined,
+                color: KsColors.danger,
+              ),
+              const SizedBox(width: 10),
+              _MetricCard(
+                label: 'Total Orders',
+                value: '${orders.length}',
+                icon: Icons.receipt_long_rounded,
+                color: scheme.primary,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.tonalIcon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => OrderDashboardScreen(
+                    orgId: org.orgId,
+                    orgName: org.orgName,
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.dashboard_outlined),
+              label: const Text('Open Full Order Status Board'),
+            ),
           ),
 
           const SizedBox(height: 18),

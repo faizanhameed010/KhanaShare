@@ -5,11 +5,14 @@ import 'package:uuid/uuid.dart';
 
 import '../../../app/firebase_bootstrap.dart';
 import '../../../app/theme.dart';
-import '../../auth/presentation/provider_buttons.dart';
-import 'profile_avatar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/application/session_provider.dart';
 import '../../auth/domain/auth_context.dart';
+import '../../auth/presentation/provider_buttons.dart';
+import '../../orders/presentation/order_dashboard_screen.dart';
+import '../../orders/presentation/orders_screen.dart';
+import '../../orders/presentation/seller_orders_screen.dart';
+import 'profile_avatar.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -86,6 +89,15 @@ class AccountScreen extends ConsumerWidget {
     final profile = session.profile!;
     final locale = ref.watch(localeProvider);
     final l10n = AppLocalizations.of(context);
+    final myOrders = ref.watch(myOrdersProvider).value ?? const [];
+    final myCurrent = myOrders
+        .where((o) => o.status == 'RESERVED' || o.status == 'READY')
+        .length;
+    final myPrev = myOrders.where((o) => o.status == 'COLLECTED').length;
+    final myCancelled = myOrders
+        .where((o) => o.status == 'CANCELLED' || o.status == 'EXPIRED')
+        .length;
+
     return ListView(
       padding: const EdgeInsets.all(KsSpacing.gutter),
       children: [
@@ -125,53 +137,41 @@ class AccountScreen extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
+
+        // Orders Dashboard section (Consumer + Provider)
+        Text(
+          'Orders Dashboard',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
         Card(
           child: Column(
             children: [
               ListTile(
-                leading: const Icon(Icons.notifications_outlined),
-                title: Text(l10n?.notifications ?? 'Notifications'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/notifications'),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.language),
-                title: Text(l10n?.language ?? 'Language'),
+                leading: const Icon(
+                  Icons.dashboard_outlined,
+                  color: KsColors.green,
+                ),
+                title: const Text('Consumer Order Dashboard'),
                 subtitle: Text(
-                  locale.languageCode == 'ur' ? 'اردو (RTL)' : 'English',
+                  '$myCurrent Current · $myPrev Previous · $myCancelled Cancelled',
                 ),
-                trailing: Switch(
-                  value: locale.languageCode == 'ur',
-                  onChanged: (isUr) async {
-                    try {
-                      await ref
-                          .read(authRepositoryProvider)
-                          .updateProfile(locale: isUr ? 'ur' : 'en');
-                      if (context.mounted) {
-                        await ref
-                            .read(sessionProvider.notifier)
-                            .refreshSession();
-                      }
-                    } catch (_) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Could not save your language. Try again.',
-                            ),
-                          ),
-                        );
-                      }
-                    }
-                  },
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const OrderDashboardScreen(),
+                  ),
                 ),
               ),
+              for (final m in session.memberships.where(
+                (m) => m.orgType != 'CHARITY',
+              )) ...[const Divider(height: 1), _ProviderOrderTile(org: m)],
             ],
           ),
         ),
         const SizedBox(height: 16),
+
         Text(
           'Organizations & Applications',
           style: Theme.of(context).textTheme.titleMedium,
@@ -259,17 +259,70 @@ class AccountScreen extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 16),
+
+        // Settings section (last)
+        Text('Settings', style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        Card(
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.notifications_outlined),
+                title: Text(l10n?.notifications ?? 'Notifications'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/notifications'),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.language),
+                title: Text(l10n?.language ?? 'Language'),
+                subtitle: Text(
+                  locale.languageCode == 'ur' ? 'اردو (RTL)' : 'English',
+                ),
+                trailing: Switch(
+                  value: locale.languageCode == 'ur',
+                  onChanged: (isUr) async {
+                    try {
+                      await ref
+                          .read(authRepositoryProvider)
+                          .updateProfile(locale: isUr ? 'ur' : 'en');
+                      if (context.mounted) {
+                        await ref
+                            .read(sessionProvider.notifier)
+                            .refreshSession();
+                      }
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Could not save your language. Try again.',
+                            ),
+                          ),
+                        );
+                      }
+                    }
+                  },
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.phone_android),
+                title: const Text('Change verified phone number'),
+                onTap: () => context.push('/account/phone'),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.refresh),
+                title: const Text('Refresh dashboard access'),
+                onTap: () =>
+                    ref.read(sessionProvider.notifier).refreshSession(),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
         const ProviderButtons(linking: true),
-        ListTile(
-          leading: const Icon(Icons.phone_android),
-          title: const Text('Change verified phone number'),
-          onTap: () => context.push('/account/phone'),
-        ),
-        ListTile(
-          leading: const Icon(Icons.refresh),
-          title: const Text('Refresh dashboard access'),
-          onTap: () => ref.read(sessionProvider.notifier).refreshSession(),
-        ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () async {
@@ -287,6 +340,39 @@ class AccountScreen extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ProviderOrderTile extends ConsumerWidget {
+  const _ProviderOrderTile({required this.org});
+
+  final OrgMembership org;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final orders = ref.watch(orgOrdersProvider(org.orgId)).value ?? const [];
+    final current = orders
+        .where((o) => o.status == 'RESERVED' || o.status == 'READY')
+        .length;
+    final prev = orders.where((o) => o.status == 'COLLECTED').length;
+    final cancelled = orders
+        .where((o) => o.status == 'CANCELLED' || o.status == 'EXPIRED')
+        .length;
+
+    return ListTile(
+      leading: const Icon(Icons.storefront_outlined, color: KsColors.green),
+      title: Text('${org.orgName} Orders'),
+      subtitle: Text(
+        '$current Current · $prev Previous · $cancelled Cancelled',
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              OrderDashboardScreen(orgId: org.orgId, orgName: org.orgName),
+        ),
+      ),
     );
   }
 }

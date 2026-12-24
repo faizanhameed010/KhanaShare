@@ -7,7 +7,6 @@ import '../../../shared/widgets/listing_photo.dart';
 import '../../../shared/widgets/status_pill.dart';
 import '../../catalog/domain/public_listing.dart';
 import '../../catalog/presentation/explore_screen.dart';
-import '../../orders/presentation/orders_screen.dart';
 
 /// Dedicated Home discovery feed (no map — map lives on the Explore tab).
 class HomeScreen extends ConsumerWidget {
@@ -21,13 +20,6 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final city = ref.watch(selectedCityProvider);
     final listingsAsync = ref.watch(publicListingsProvider);
-    final orders = ref.watch(myOrdersProvider).value ?? const [];
-    final activePickups = orders
-        .where((o) => o.status == 'RESERVED' || o.status == 'READY')
-        .toList();
-    final collectedMeals = orders
-        .where((o) => o.status == 'COLLECTED')
-        .fold<int>(0, (sum, o) => sum + o.qty);
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
@@ -142,67 +134,7 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
 
-            const SizedBox(height: 16),
-
-            if (activePickups.isNotEmpty || collectedMeals > 0) ...[
-              Card(
-                color: scheme.secondaryContainer.withValues(alpha: 0.45),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.qr_code_2_rounded,
-                            color: scheme.primary,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            activePickups.isNotEmpty
-                                ? 'Your Next Pickup (${activePickups.length} active)'
-                                : 'Meals Rescued: $collectedMeals',
-                            style: textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const Spacer(),
-                          if (collectedMeals > 0 && activePickups.isNotEmpty)
-                            Text(
-                              '$collectedMeals saved',
-                              style: textTheme.labelSmall?.copyWith(
-                                color: scheme.primary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                        ],
-                      ),
-                      if (activePickups.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          '${activePickups.first.title} · Qty ${activePickups.first.qty} (${formatPaisaAsRs(activePickups.first.totalPaisa)})',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall,
-                        ),
-                        const SizedBox(height: 8),
-                        FilledButton.tonalIcon(
-                          onPressed: () => context.push(
-                            '/order/${activePickups.first.id}',
-                            extra: activePickups.first,
-                          ),
-                          icon: const Icon(Icons.qr_code_rounded, size: 16),
-                          label: const Text('Show Pickup QR'),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-            ],
+            const SizedBox(height: 20),
 
             // Quick category shortcuts
             Text(
