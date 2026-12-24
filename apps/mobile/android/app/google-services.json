@@ -12,7 +12,20 @@
           "package_name": "pk.khanashare.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "957721277476-dh7kdhdivovl1r2qobopgjnje0s6dqof.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "pk.khanashare.app",
+            "certificate_hash": "6c7b7d231477dfcd5cf5237b5321ee6ba645db18"
+          }
+        },
+        {
+          "client_id": "957721277476-lbfkggieq8875opv49inodf6ci18upps.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyA01cbqaZfeQ4CLV_exJ6gIOwWEPcZgvWI"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "957721277476-lbfkggieq8875opv49inodf6ci18upps.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "957721277476-5g915mepd1ifg6a2q18h8aoosdo89kbe.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "pk.khanashare.khanaShare"
+              }
+            }
+          ]
         }
       }
     }

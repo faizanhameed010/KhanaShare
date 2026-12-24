@@ -62,6 +62,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '957721277476',
     projectId: 'khanashare-prod',
     storageBucket: 'khanashare-prod.firebasestorage.app',
+    androidClientId: '957721277476-dh7kdhdivovl1r2qobopgjnje0s6dqof.apps.googleusercontent.com',
+    iosClientId: '957721277476-5g915mepd1ifg6a2q18h8aoosdo89kbe.apps.googleusercontent.com',
     iosBundleId: 'pk.khanashare.khanaShare',
   );
 }

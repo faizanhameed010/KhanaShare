@@ -28,6 +28,8 @@
 	<string>Scan pickup codes to confirm collection.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Select a document or photo for your application or donation.</string>
+	<key>GIDClientID</key>
+	<string>957721277476-5g915mepd1ifg6a2q18h8aoosdo89kbe.apps.googleusercontent.com</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -36,7 +38,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>app-1-957721277476-ios-35adf3d3c0fa07128694b1</string>
-				<string>app-1-000000000000-ios-0000000000000000000000</string>
+				<string>com.googleusercontent.apps.957721277476-5g915mepd1ifg6a2q18h8aoosdo89kbe</string>
 			</array>
 		</dict>
 	</array>
